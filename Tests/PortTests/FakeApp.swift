@@ -276,7 +276,7 @@ final class FakeHostSystem: HostSystem {
 
     func warp(to p: CGPoint) { warps.append(p); pointer = p }
     func keyboardHardModifiers() -> Modifiers { modifiers }
-    var mouseButtons: Int { 0 }
+    var mouseButtons = 0
     /// The test's screens (EngineRig gives mango its own).
     var screens: [Screen] = []
     func setKeyboardOptions(_ options: String) { keyboardOptions = options }
@@ -343,6 +343,7 @@ final class FakeWindowSystem: MacWindowSystem {
     var asked: Int { get { fakeHost.asked } set { fakeHost.asked = newValue } }
     var rescans: Int { get { fakeHost.rescans } set { fakeHost.rescans = newValue } }
     var fakeCanCapture: Bool { get { fakeHost.canCapture } set { fakeHost.canCapture = newValue } }
+    var fakeMouseButtons: Int { get { fakeHost.mouseButtons } set { fakeHost.mouseButtons = newValue } }
     var warps: [CGPoint] { get { fakeHost.warps } set { fakeHost.warps = newValue } }
     var keyboardOptions: String? { get { fakeHost.keyboardOptions } set { fakeHost.keyboardOptions = newValue } }
     var fakeInputDevices: [InputDevice] { get { fakeHost.inputDevices } set { fakeHost.inputDevices = newValue } }

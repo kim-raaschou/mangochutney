@@ -213,8 +213,10 @@ final class InputRouter: @unchecked Sendable {
             }
             if !ev.isDown, badgePress { badgePress = false; return true }
         }
-        // node_at_point gives a press on a bar to the bar: its panel takes it (barPress), not the window under it
+        // node_at_point gives a press on a bar to the bar: its panel takes it (barPress), not the window under it;
+        // the drag that follows is mango's (a group bar's tab dragged off its bar)
         if ev.isDown, (s.tabBarFrames + s.groupBarFrames).contains(where: { $0.contains(p) }) {
+            if button == 0 { pressing = true }
             return false
         }
         if ev.isDown {
@@ -282,6 +284,7 @@ final class InputRouter: @unchecked Sendable {
                 guard let latest, let server = self.server else { return }
                 let mangos = server.cursorMode == CurMove || server.cursorMode == CurResize || server.groupBarDragPending
                 SeatInput.motion(server, time: latest.time, dx: latest.dx, dy: latest.dy)
+                server.mac.barDragHooks?.dragged(server.system.pointer)   // Port extension: chutney_monocle_tab_drag
                 if !mangos { server.mac.followUserDrag() }
             }
         }

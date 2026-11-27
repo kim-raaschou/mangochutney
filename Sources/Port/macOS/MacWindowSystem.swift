@@ -23,6 +23,8 @@ class MacWindowSystem: WindowSystem {
     var fullscreenHooks: any MacFullscreenHooks = NoFullscreenTag()
     /// The port's extensions that follow mango's status (printstatus), as they hook in (chutney_fit_layout).
     var statusFollowers: [@MainActor (MangoServer) -> Void] = []
+    /// A port extension that follows a left press on a bar and the drag after it (chutney_monocle_tab_drag).
+    var barDragHooks: (pressed: @MainActor (BarButton, CGPoint) -> Void, dragged: @MainActor (CGPoint) -> Void)?
     /// Windows back from macOS fullscreen before its Space change was done: placed again at it.
     var fullscreenReturns: Set<ClientID> = []
 
@@ -152,8 +154,10 @@ class MacWindowSystem: WindowSystem {
     func seatPointerClearFocus() { seatPointerFocus = nil }
 
     func barPress(_ id: ClientID, isTab: Bool, right: Bool, onClose: Bool) {
+        let bar = BarButton(client: id, isTab: isTab, onClose: onClose)
         server.pointerProcessButtonPress(button: right ? 1 : 0, pressed: true, at: pointer, mods: keyboardHardModifiers(),
-                                         bar: BarButton(client: id, isTab: isTab, onClose: onClose))
+                                         bar: bar)
+        if !right { barDragHooks?.pressed(bar, pointer) }   // Port extension: chutney_monocle_tab_drag
     }
 
 

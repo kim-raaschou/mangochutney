@@ -319,6 +319,7 @@ mango's [Theming](https://mangowm.github.io/docs/visuals/theming). These are the
 | `chutney_tab_bar_decorate_icon` | `0` | In mango's tab bar (`monocle_tab_mode`, `deck_tab_mode`): the app's icon before each tab's title. |
 | `chutney_group_bar_decorate_icon` | `0` | In mango's group bar: the app's icon before each member's title. |
 | `chutney_workspace_overview_layout` | `0` (the default config: `1`) | In the workspace overview (`toggleworkspaceoverview`): each tag's layout as its icon (the layout switcher's) over the picture at the bottom left corner of its card, while the overview stands still; a click on it opens the layout switcher over the overview for that tag. |
+| `chutney_monocle_tab_drag` | `0` | A tab of the monocle's tab bar (`monocle_tab_mode`) dragged 5 points off its place becomes mango's move grab, as a group bar's tab does; let go on another monitor, the window goes there, to its tag in view. Without it a monocle tab is a click, as in mango. |
 
 **Colours.** With `chutney_macos_appearance=1` Mango Chutney writes `chutney_theme.conf`, and again when the
 accent colour or light/dark mode changes, then reloads the config: `focus_color` and `split_color`

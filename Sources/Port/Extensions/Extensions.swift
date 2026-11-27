@@ -35,6 +35,8 @@ extension MangoServer {
         func memory(_ server: MangoServer) -> WindowMemory? { (server.system as? MacWindowSystem)?.memory }
         (system as? MacWindowSystem)?.fullscreenHooks = FullscreenTagHooks(self)   // chutney_fullscreen_tag
         (system as? MacWindowSystem)?.statusFollowers = [{ FitLayout.statusChanged($0) }]   // chutney_fit_layout
+        let tabDrag = MonocleTabDrag(self)   // chutney_monocle_tab_drag
+        (system as? MacWindowSystem)?.barDragHooks = (pressed: { tabDrag.pressed($0, at: $1) }, dragged: { tabDrag.dragged(to: $0) })
         portHooks.windowLeaving = { server, c, group, focus, order in
             FullscreenTag.unmapped(server, c)   // before the memory, which keeps its own tags
             memory(server)?.leaving(server, c, group: group, groupFocus: focus, order: order)

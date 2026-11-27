@@ -15,6 +15,9 @@ extension Config {
     package var chutneyTabBarDecorateIcon: Bool {
         get { bool("chutney_tab_bar_decorate_icon", false) } set { set("chutney_tab_bar_decorate_icon", newValue) }
     }
+    package var chutneyMonocleTabDrag: Bool {
+        get { bool("chutney_monocle_tab_drag", false) } set { set("chutney_monocle_tab_drag", newValue) }
+    }
     package var chutneyWorkspaceOverviewLayout: Bool {
         get { bool("chutney_workspace_overview_layout", false) } set { set("chutney_workspace_overview_layout", newValue) }
     }
