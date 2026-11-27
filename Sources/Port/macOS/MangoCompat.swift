@@ -122,6 +122,7 @@ public enum MangoCompat {
         "chutney_tab_bar_decorate_icon": "the app's icon before each tab's title in the tab bar",
         "chutney_group_bar_decorate_icon": "the app's icon before each title in the group bar",
         "chutney_workspace_overview_layout": "each tag's layout icon on its card in the workspace overview; a click opens the layout switcher",
+        "chutney_monocle_tab_drag": "a tab of the monocle's tab bar dragged off its place is mango's move grab, as a group bar's tab is; let go on another monitor, the window goes there",
         ]
         return t
     }()
