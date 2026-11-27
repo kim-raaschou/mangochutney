@@ -255,6 +255,31 @@ final class EngineWriteTests: MangoTestCase {
         XCTAssertTrue(r.server.clientsAll.filter { $0.geom.intersects(r.screen.frame) }.allSatisfy { !$0.parked })
     }
 
+    /// A window parked with a plate at its monitor's edge, found again (its element had died) once the
+    /// other monitor is gone: in view again, without its plate.
+    func testAWindowFoundAgainOffItsEdgePlateLosesThePlate() {
+        let r = EngineRig()
+        r.monitor.pertag.ltidxs[getMonCurtag(r.monitor)] = .scroller
+        for i: CGWindowID in 1...4 { r.window(i) }
+        r.arrange()
+        r.settle()
+        let sf = r.screen.frame
+        let edge = r.server.clientsAll.first { $0.geom.intersects(sf) && !sf.contains($0.geom) }!
+        let beyond = CGRect(x: edge.geom.maxX > sf.maxX ? sf.maxX : sf.minX - 1920, y: 0, width: 1920, height: 1080)
+        r.server.rebuildMonitors(screens: [r.screen, Screen(displayID: 2, name: "External", frame: beyond,
+                                                              workArea: beyond, scale: 1, isMain: false)])
+        r.server.arrangeAll(false)
+        r.settle()
+        let fake = r.server.system as! FakeWindowSystem
+        XCTAssertNotNil(fake.plates[edge.windowID])
+        r.server.rebuildMonitors(screens: [r.screen])
+        r.server.mac.windowReacquired(id: edge.windowID, element: r.app.element(for: edge.windowID),
+                                      state: ReacquiredState(frame: edge.tile, minimized: false, fullscreen: false, appHidden: false))
+        r.settle(1)
+        XCTAssertFalse(edge.parked)
+        XCTAssertNil(fake.plates[edge.windowID], "the window itself, not a plate over it")
+    }
+
     /// mango clips a column partly off its monitor at the monitor's edge. macOS cannot clip another app's
     /// window: it is drawn whole where no other monitor is beyond the edge, and parked where one is.
     func testAScrollerColumnAcrossTheEdgeIsParkedOnlyWhereAnotherMonitorIsBeyond() {

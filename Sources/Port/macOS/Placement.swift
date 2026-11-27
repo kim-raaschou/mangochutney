@@ -98,7 +98,10 @@ extension MacWindowSystem {
     /// The window was found again (its element had died) standing at `frame`.
     func reacquired(_ c: Client, at frame: CGRect) {
         c.frame = frame
-        c.mac.placed.parked = false
+        let p = c.mac.placed
+        p.parked = false
+        p.parkRetries = 0
+        if p.offEdge { hideEdgePlate(c.windowID); p.offEdge = false }
     }
 
     /// macOS put the window back after fullscreen, at `real`: a window it shows on `m` is not parked.
