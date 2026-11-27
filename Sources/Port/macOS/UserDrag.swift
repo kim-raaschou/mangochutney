@@ -20,7 +20,7 @@ extension MacWindowSystem {
     func followUserDrag() {
         guard let (c, start) = pressed, server.clientByWindowID(c.windowID) === c, !c.parked,
               let now = windowServerFrame(c.windowID), now != start, now != c.frame else { return }
-        moved(c, to: now, resized: now.size != start.size)
+        frameSeen(c, now, .moved(resized: now.size != start.size))
     }
 
     func userButtonReleased(button: Int, at p: CGPoint) {
@@ -40,7 +40,7 @@ extension MacWindowSystem {
             }
             if resized { userDrag?.resized = true }
             if c.isfloating { c.floatGeom = actual.insetBy(dx: -c.bw, dy: -c.bw); c.geom = c.floatGeom; c.iscustomsize = true }
-            c.frame = actual
+            windowStands(c, at: actual)
             standsAt(c, actual)
             server.updateBorders()
             if c.dragToTile { appDragDropArea(c) }
@@ -49,12 +49,12 @@ extension MacWindowSystem {
         if c.isfloating {
             c.floatGeom = actual.insetBy(dx: -c.bw, dy: -c.bw)
             c.geom = c.floatGeom
-            c.frame = actual
+            windowStands(c, at: actual)
             standsAt(c, actual)
             server.updateBorders()
             return
         }
-        c.frame = actual
+        windowStands(c, at: actual)
         let target = c.mac.box
         if MangoServer.frameDistance(actual, target) > 0.5 {
             wlrLog(.debug, "\(c.appName): window \(c.windowID) moved to \(actual) by the app; its tile is \(target)")
@@ -143,7 +143,7 @@ extension MacWindowSystem {
         let c = d.client
         guard server.clientByWindowID(c.windowID) === c, let m = c.mon else { return }
         if c.dragToTile {
-            c.frame = actual
+            windowStands(c, at: actual)
             finishAppDrag(c)
             return
         }
@@ -151,7 +151,7 @@ extension MacWindowSystem {
             c.floatGeom = actual.insetBy(dx: -c.bw, dy: -c.bw)
             c.geom = c.floatGeom
             c.iscustomsize = true
-            c.frame = actual
+            windowStands(c, at: actual)
             if let target = server.monitorAtPoint(actual.center), target !== m {
                 server.clientSetMonitor(c, target, 0, focus: true)
             }
@@ -167,7 +167,7 @@ extension MacWindowSystem {
             }
             server.resizeTileClient(c, false, Int32(dx), Int32(dy))
         }
-        c.frame = actual
+        windowStands(c, at: actual)
         server.arrange(m, false, false)
         server.printstatus(.arrangge)
     }

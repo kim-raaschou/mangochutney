@@ -237,25 +237,4 @@ extension MacWindowSystem: AppWatcherDelegate {
         server.arrange(m, false, false)
         server.printstatus(.arrangge)
     }
-
-    func windowGeometryChanged(id: CGWindowID, frame: CGRect, resized: Bool, isfullscreen: Bool?) {
-        if let fs = isfullscreen, windowFullscreenRead(id, fs) { return }
-        guard let c = server.clientByWindowID(id) else { return }
-        moved(c, to: frame, resized: resized)
-    }
-
-    func moved(_ c: Client, to actual: CGRect, resized: Bool) {
-        guard !missionControl.isActive, !leftToMacOS(c) else { return }   // Port extension: chutney_fullscreen_tag (leftToMacOS)
-        if c.animation.running { return }
-        if server.grabClient === c && (server.cursorMode == CurMove || server.cursorMode == CurResize) { return }
-        if c.parked { keepHidden(c, seenAt: actual); return }
-        if answersPortsWrite(c) {
-            if actual != c.frame {
-                c.frame = actual
-                server.updateBorders()
-            }
-            return
-        }
-        userMoved(c, to: actual, resized: resized, dragging: mouseButtons & 1 != 0)
-    }
 }

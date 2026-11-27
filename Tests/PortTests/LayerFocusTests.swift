@@ -72,7 +72,7 @@ final class LayerFocusTests: MangoTestCase {
         let f = r.window(3, floating: true)
         r.arrange()
         r.settle(1)
-        f.frame = CGRect(x: b.frame.midX, y: b.frame.midY, width: 50, height: 50)
+        r.server.mac.windowStands(f, at: CGRect(x: b.frame.midX, y: b.frame.midY, width: 50, height: 50))
         XCTAssertFalse(MacWindowSystem.lifts(b, raise: true, in: r.server))
         XCTAssertFalse(a.frame.intersects(f.frame))
         XCTAssertTrue(MacWindowSystem.lifts(a, raise: true, in: r.server), "nothing of a higher layer over it")

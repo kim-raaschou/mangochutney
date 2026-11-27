@@ -5,9 +5,10 @@ import Mango
 @MainActor
 final class MacWindow: PlatformWindow {
     var element: AXUIElement
-    var frame: CGRect
-    /// What the port wrote to the app and what it answered (Placement).
-    let placed = PlacedWindow()
+    /// What the port wrote to the app and what it answered, and where the window stands (Placement).
+    let placed: PlacedWindow
+    /// Till when the app's moves are its answers to the port's writes (FrameIntake).
+    let echo = EchoWindow()
     /// wlroots' c->scene->node.enabled and c->scene_surface->node.enabled.
     var sceneNodeEnabled = true
     var sceneSurfaceEnabled = true
@@ -18,7 +19,7 @@ final class MacWindow: PlatformWindow {
 
     init(element: AXUIElement, frame: CGRect, isFloatType: Bool = false) {
         self.element = element
-        self.frame = frame
+        self.placed = PlacedWindow(frame: frame)
         self.nodePosition = frame.origin
         self.box = frame
         self.isFloatType = isFloatType
@@ -34,10 +35,7 @@ extension Client {
     var mac: MacWindow { platform as! MacWindow }
 
     /// Where the macOS window stands, and whether it is parked off screen.
-    var frame: CGRect {
-        get { mac.frame }
-        set { mac.frame = newValue }
-    }
+    var frame: CGRect { mac.placed.frame }
     /// Parked out of sight (Placement's to change).
     var parked: Bool { mac.placed.parked }
 

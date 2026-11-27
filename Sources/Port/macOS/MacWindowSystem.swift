@@ -456,8 +456,6 @@ class MacWindowSystem: WindowSystem {
         readBack(c, q)
     }
 
-    func grabBegan(_ c: Client) { watcher.suppressGeometry(c.windowID, for: 3600) }
-    func grabEnded(_ c: Client) { watcher.suppressGeometry(c.windowID, for: 0.4) }
 }
 
 extension MangoServer {

@@ -18,6 +18,9 @@ final class FakeApp: WindowWriter {
     var appliesAfter: TimeInterval = 0
     /// The port's clock: an answer after appliesAfter comes on it.
     weak var clock: TestClock?
+    /// As a real app does, it tells of the window's move or resize after it has carried out a write (the
+    /// watcher's geometry notification); the rig hands it to the port.
+    var echo: ((_ id: CGWindowID, _ frame: CGRect, _ resized: Bool) -> Void)?
     private var elements: [(AXUIElement, CGWindowID)] = []
 
     func element(for id: CGWindowID) -> AXUIElement {
@@ -49,14 +52,23 @@ final class FakeApp: WindowWriter {
         if appliesAfter > 0, let clock {
             MainActor.assumeIsolated {
                 clock.after(appliesAfter) { [self] in
-                    frames[id] = movesBackTo[id] ?? f
+                    apply(id, movesBackTo[id] ?? f)
                     report(frames[id])
                 }
             }
             return
         }
-        frames[id] = movesBackTo[id] ?? f
+        apply(id, movesBackTo[id] ?? f)
         report(frames[id])
+    }
+
+    /// The window at `f`, and the app's notification when it moved.
+    private func apply(_ id: CGWindowID, _ f: CGRect) {
+        let old = frames[id]
+        frames[id] = f
+        guard let echo, old != f else { return }
+        let resized = old?.size != f.size
+        DispatchQueue.main.async { echo(id, f, resized) }
     }
 
     func readBack(_ element: AXUIElement, completion: @escaping @MainActor (CGRect?) -> Void) {
@@ -388,6 +400,9 @@ final class EngineRig {
         let native = (server.system as! FakeWindowSystem).fakeNative
         native.writers = { _ in app }
         native.windowServerFrames = { [app] id in app.frames[id] }
+        app.echo = { [weak server] id, frame, resized in
+            MainActor.assumeIsolated { server?.mac.windowGeometryChanged(id: id, frame: frame, resized: resized, isfullscreen: nil) }
+        }
         server.started = true
         server.registerPortExtensions()
     }

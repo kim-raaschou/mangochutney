@@ -5,6 +5,9 @@ import Mango
 /// holds it. Written here only.
 @MainActor
 final class PlacedWindow {
+    /// Where the macOS window stands, as the port last wrote or saw it.
+    fileprivate(set) var frame: CGRect
+    init(frame: CGRect) { self.frame = frame }
     /// The frames handed to the app and the last one it answered; while they differ the border stands
     /// where the app last put the window (applied; nil: not in view), as wlroots shows both in one frame.
     fileprivate var writeSerial = 0
@@ -22,8 +25,6 @@ final class PlacedWindow {
     /// Shown again after it was parked, and the app has not yet moved it back: no border till then, as
     /// wlroots shows the border and the window in one frame.
     fileprivate var comingBack = false
-    /// Till then the app's moves are its answers to the port's writes, not the user's.
-    fileprivate var ignoreMovesUntil: TimeInterval = 0
     /// The size the app keeps the window at, larger than its tile; nil while it takes its tile.
     fileprivate var refusedSize: CGSize?
     fileprivate var lastReassert: TimeInterval = 0
@@ -63,9 +64,6 @@ extension Client {
 extension MacWindowSystem {
     // MARK: What the rest of the port asks and tells
 
-    /// Whether a move of the window is the app answering the port's write, not the user moving it.
-    func answersPortsWrite(_ c: Client) -> Bool { clock.now < c.mac.placed.ignoreMovesUntil }
-
     /// macOS shows the window again (it put it back after fullscreen): it is no longer parked.
     func shownByMacOS(_ c: Client) {
         c.mac.placed.parked = false
@@ -92,12 +90,12 @@ extension MacWindowSystem {
     func cameBack(_ c: Client, at real: CGRect?) {
         c.mac.placed.parked = false
         forgetPlacement(c)
-        if let real { c.frame = real }
+        if let real { c.mac.placed.frame = real }
     }
 
     /// The window was found again (its element had died) standing at `frame`.
     func reacquired(_ c: Client, at frame: CGRect) {
-        c.frame = frame
+        c.mac.placed.frame = frame
         let p = c.mac.placed
         p.parked = false
         p.parkRetries = 0
@@ -106,9 +104,12 @@ extension MacWindowSystem {
 
     /// macOS put the window back after fullscreen, at `real`: a window it shows on `m` is not parked.
     func placedAgain(_ c: Client, at real: CGRect, on m: Monitor) {
-        c.frame = real
+        c.mac.placed.frame = real
         if c.parked && !Hider.isParked(real, in: m.screen.frame) { shownByMacOS(c) }
     }
+
+    /// The window stands at `frame`, as the port saw it (FrameIntake, the user's drag).
+    func windowStands(_ c: Client, at frame: CGRect) { c.mac.placed.frame = frame }
 
     // MARK: Where the border and bars stand
 
@@ -140,13 +141,6 @@ extension MacWindowSystem {
             shown = c.frame
         }
         return Lag(dx: shown.minX - box.minX, dy: shown.minY - box.minY, dw: shown.width - box.width, dh: shown.height - box.height)
-    }
-
-    /// The app's moves of the window are its answers to the port's write for `seconds`; the watcher drops
-    /// them for `atSource`.
-    private func holdMoves(_ c: Client, for seconds: TimeInterval, atSource: TimeInterval) {
-        c.mac.placed.ignoreMovesUntil = clock.now + seconds
-        watcher.suppressGeometry(c.windowID, for: atSource)
     }
 
     // MARK: wlroots' side of mango's resize and animation
@@ -216,15 +210,15 @@ extension MacWindowSystem {
               abs(size.width - c.frame.width) > 0.5 || abs(size.height - c.frame.height) > 0.5 else { return }
         c.mac.placed.parkedSize = size
         let was = c.frame
-        c.frame.size = size
-        c.frame.origin = parkedOrigin(c, on: m)
-        holdMoves(c, for: 0.5, atSource: 0.5)
+        c.mac.placed.frame.size = size
+        c.mac.placed.frame.origin = parkedOrigin(c, on: m)
+        holdEchoes(c, for: EchoTime.single, atSource: EchoTime.single)
         send(c, q, c.frame, from: was, setSize: true)
         resizedInScene.insert(c.windowID)
         q.readBack(c.element) { [weak self] actual in
             guard let self, self.server.clientByWindowID(c.windowID) === c, c.parked else { return }
-            if let actual { c.frame.size = actual.size }
-            self.keepHidden(c, seenAt: actual)
+            if let actual { c.mac.placed.frame.size = actual.size }
+            self.frameSeen(c, actual, .parkedRead)
         }
     }
 
@@ -409,11 +403,11 @@ extension MacWindowSystem {
             return
         }
         let left = final ? 0 : max(0, Double(c.animation.duration) - Double(getNowInMs() &- c.animation.timeStarted)) / 1000
-        holdMoves(c, for: left + 0.4, atSource: left + 0.05)
+        holdEchoes(c, for: left + EchoTime.write, atSource: left + EchoTime.writeAtSource)
         p.writes += 1
         let resized = target.size != c.frame.size
         let was = c.frame
-        c.frame = target
+        c.mac.placed.frame = target
         if comingBack {
             p.comingBack = true
             held = true
@@ -472,7 +466,7 @@ extension MacWindowSystem {
         let p = c.mac.placed
         let grab = server.grabClient != nil
         if server.grabClient !== c { readBack(c, q) }
-        let late = max(0.6, p.ignoreMovesUntil - clock.now + 0.15)
+        let late = max(0.6, echoEnds(c) - clock.now + 0.15)
         if grab { p.verifyTimer?.cancel() }
         var timer: PortTimer?
         timer = clock.after(late) { [weak self] in
@@ -487,7 +481,7 @@ extension MacWindowSystem {
         let settled = !answersPortsWrite(c)
         let write = c.mac.placed.writes
         q.readBack(c.element) { [weak self] actual in
-            self?.reconcileFrame(c, actual, settled: settled && c.mac.placed.writes == write)
+            self?.frameSeen(c, actual, .readBack(settled: settled && c.mac.placed.writes == write))
         }
     }
 
@@ -550,7 +544,7 @@ extension MacWindowSystem {
             && MangoServer.frameDistance(actual, c.mac.box) > 0.5
         guard d > 0.5 || offLayout else { return }
         if c.isfloating { userMoved(c, to: actual, resized: false, dragging: false); return }
-        c.frame = actual
+        c.mac.placed.frame = actual
         let now = clock.now
         let target = c.mac.box
         if !c.isfloating, !SCRATCHPAD_SHOWN(c), MangoServer.frameDistance(actual, target) > 0.5 {
@@ -563,8 +557,8 @@ extension MacWindowSystem {
             if refused {
                 p.refusedSize = actual.size
                 if !atInward, let q = writer(for: c.pid) {
-                    c.frame = CGRect(origin: inward, size: actual.size)
-                    holdMoves(c, for: 0.5, atSource: 0.5)
+                    c.mac.placed.frame = CGRect(origin: inward, size: actual.size)
+                    holdEchoes(c, for: EchoTime.single, atSource: EchoTime.single)
                     send(c, q, c.frame, from: actual, setSize: false)
                     server.updateBorders()
                     return
@@ -597,10 +591,10 @@ extension MacWindowSystem {
         c.mac.placed.parkedOn = m.screen.displayID
         c.mac.placed.parked = true
         let was = c.frame
-        c.frame = CGRect(origin: parkedOrigin(c, on: m), size: c.frame.size)
-        holdMoves(c, for: 0.5, atSource: 0.5)
+        c.mac.placed.frame = CGRect(origin: parkedOrigin(c, on: m), size: c.frame.size)
+        holdEchoes(c, for: EchoTime.single, atSource: EchoTime.single)
         send(c, q, c.frame, from: was, setSize: false)
-        q.readBack(c.element) { [weak self] actual in self?.keepHidden(c, seenAt: actual) }
+        q.readBack(c.element) { [weak self] actual in self?.frameSeen(c, actual, .parkedRead) }
     }
 
     func parkedOrigin(_ c: Client, on m: Monitor) -> CGPoint {
@@ -625,7 +619,7 @@ extension MacWindowSystem {
         guard c.mac.placed.parkRetries < 3 else { return }
         c.mac.placed.parkRetries += 1
         wlrLog(.debug, "\(c.appName): window \(c.windowID) is hidden but in view at \(actual); parking it again")
-        c.frame = actual
+        c.mac.placed.frame = actual
         c.mac.placed.parked = false
         park(c)
     }
