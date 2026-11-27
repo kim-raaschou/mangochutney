@@ -233,8 +233,7 @@ extension MacWindowSystem: AppWatcherDelegate {
             return
         }
         guard let f = s.frame, f != c.frame else { return }
-        c.frame = f
-        c.parked = false
+        reacquired(c, at: f)
         server.arrange(m, false, false)
         server.printstatus(.arrangge)
     }

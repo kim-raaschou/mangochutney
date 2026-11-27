@@ -71,9 +71,8 @@ final class DwindleScrollerOptionTests: MangoTestCase {
 
     func move(_ r: EngineRig, to id: CGWindowID, speed: CGFloat) {
         for (wid, frame) in r.app.frames where wid >= 900_410 && wid <= 900_412 {
-            r.server.clientByWindowID(wid)!.frame = startFrames[wid] ?? frame
+            r.server.mac.reacquired(r.server.clientByWindowID(wid)!, at: startFrames[wid] ?? frame)
             r.server.clientByWindowID(wid)!.geom = startFrames[wid] ?? frame
-            r.server.clientByWindowID(wid)!.parked = false
             r.server.clientByWindowID(wid)!.mac.sceneNodeEnabled = true
         }
         let f = r.server.clientByWindowID(id)!.frame

@@ -49,11 +49,9 @@ final class BorderOnRefusedTests: MangoTestCase {
         _ = r.server.dispatch(Dispatch(name: "view", args: ["2"]))
         r.frame()
         XCTAssertFalse(b.parked)
-        XCTAssertTrue(b.mac.placed.comingBack, "written, not yet moved")
         XCTAssertEqual(r.app.writes.last { $0.id == 2 }?.setSize, false, "back at its size: the position alone")
-        XCTAssertFalse(r.server.mac.shownBorders(fake.borderSpecs).contains { $0.id == 2 }, "no border before the window")
-        r.settle(until: { !b.mac.placed.comingBack })
-        XCTAssertFalse(b.mac.placed.comingBack)
+        XCTAssertFalse(r.server.mac.shownBorders(fake.borderSpecs).contains { $0.id == 2 }, "no border before the window: written, not yet moved")
+        r.settle(until: { r.server.mac.shownBorders(fake.borderSpecs).contains { $0.id == 2 } })
         XCTAssertTrue(r.server.mac.shownBorders(fake.borderSpecs).contains { $0.id == 2 }, "the border with the window")
     }
     /// wlroots shows a border with its window in one frame: while the app has a frame it has not yet

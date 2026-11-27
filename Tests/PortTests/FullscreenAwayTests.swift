@@ -91,13 +91,16 @@ final class FullscreenAwayTests: MangoTestCase {
         r.arrange()
         r.settle(3)
         XCTAssertNotNil(c.refusedSize)
-        XCTAssertNotNil(c.mac.placed.retryTarget)
         geometry(r, 2, fullscreen: true)
         XCTAssertNil(c.refusedSize)
-        XCTAssertNil(c.mac.placed.retryTarget)
-        XCTAssertEqual(c.mac.placed.retryCount, 0)
+        let writes = r.app.writes.filter { $0.id == 2 }.count
+        r.settle(2)
+        XCTAssertEqual(r.app.writes.filter { $0.id == 2 }.count, writes, "the tile it was retrying is not written while it is away")
         geometry(r, 2, fullscreen: false)
         XCTAssertNil(c.refusedSize, "nor when it comes back")
+        let back = r.app.writes.filter { $0.id == 2 }.count
+        r.settle(3)
+        XCTAssertGreaterThan(r.app.writes.filter { $0.id == 2 }.count - back, 1, "back, its tile is tried again from the start")
     }
 
     func testItsPlaceIsKeptHoweverLongItIsAway() {

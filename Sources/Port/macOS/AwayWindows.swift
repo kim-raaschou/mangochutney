@@ -16,8 +16,7 @@ extension MacWindowSystem {
         away[c.windowID] = (c, [reason])
         hideEdgePlate(c.windowID)
         memory.departed.away.insert(c.windowID)
-        c.parked = false
-        forgetPlacement(c)
+        wentAway(c)
         server.handleClientUnmap(c)
         wlrLog(.info, "\(c.appName): window \(c.windowID) is away (\(reason)); out of the layout until it is back")
     }
@@ -32,9 +31,7 @@ extension MacWindowSystem {
         guard entry.reasons.isEmpty else { away[id] = entry; return }
         away.removeValue(forKey: id)
         let c = entry.client
-        c.parked = false
-        forgetPlacement(c)
-        if let real = windowServerFrame(c.windowID) { c.frame = real }
+        cameBack(c, at: windowServerFrame(c.windowID))
         let d = memory.back(c)
         memory.departed.away.remove(id)
         // Port extension: chutney_fullscreen_tag. Back from another reason still in fullscreen: onto its F tag.

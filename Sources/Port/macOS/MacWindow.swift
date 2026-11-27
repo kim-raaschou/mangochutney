@@ -6,7 +6,6 @@ import Mango
 final class MacWindow: PlatformWindow {
     var element: AXUIElement
     var frame: CGRect
-    var parked = false
     /// What the port wrote to the app and what it answered (Placement).
     let placed = PlacedWindow()
     /// wlroots' c->scene->node.enabled and c->scene_surface->node.enabled.
@@ -39,10 +38,8 @@ extension Client {
         get { mac.frame }
         set { mac.frame = newValue }
     }
-    var parked: Bool {
-        get { mac.parked }
-        set { mac.parked = newValue }
-    }
+    /// Parked out of sight (Placement's to change).
+    var parked: Bool { mac.placed.parked }
 
     /// The window's box in its tile: mango's geom without the border.
     var tile: CGRect { geom.insetBy(dx: bw, dy: bw) }

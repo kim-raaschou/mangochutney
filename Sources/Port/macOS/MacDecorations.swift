@@ -15,46 +15,23 @@ extension MacWindowSystem {
     func showBorders() {
         let specs = MacOSAppearance.borders(shownBorders(drawnBorders), server.config)
         borders.update(specs)
-        for c in server.clientsAll where c.mac.placed.offEdge { panels.setEdgePlateBorder(c.windowID, plateBorder(c)) }
+        for c in server.clientsAll where onEdgePlate(c) { panels.setEdgePlateBorder(c.windowID, plateBorder(c)) }
     }
 
     /// The borders macOS shows now: mango's, around the window where it stands. A parked window has
     /// none, and a window coming back from parking gets its border when the app has moved it
-    /// (comingBack). Port extension: chutney_fullscreen_tag. No border for a window in its own
+    /// (showsBorder). Port extension: chutney_fullscreen_tag. No border for a window in its own
     /// fullscreen Space.
     func shownBorders(_ specs: [BorderSpec]) -> [BorderSpec] {
         specs.compactMap { s in
             guard let c = server.clientByWindowID(s.id) else { return s }
-            if c.parked || leftToMacOS(c) || c.mac.placed.comingBack { return nil }
+            if !showsBorder(c) || leftToMacOS(c) { return nil }
             guard let d = lag(c) else { return nil }
             var s = s
             s.frame = CGRect(x: s.frame.minX + d.dx, y: s.frame.minY + d.dy,
                              width: s.frame.width + d.dw, height: s.frame.height + d.dh)
             return s
         }
-    }
-
-    /// How far the window as macOS shows it is from mango's box this frame (c->animation.current without
-    /// the border): origin and size differences, a smaller window's negative (no CGRect, which would read
-    /// them as a rect of its own).
-    struct Lag: Equatable {
-        var dx: CGFloat, dy: CGFloat, dw: CGFloat, dh: CGFloat
-    }
-
-    /// The window's lag: till its app has answered, where the app last put it; then, standing still, where
-    /// it stands (an app may refuse its size); while it animates, none. Nil out of view.
-    func lag(_ c: Client) -> Lag? {
-        let box = c.animation.current.insetBy(dx: c.bw, dy: c.bw)
-        let shown: CGRect
-        if !c.mac.placed.inSync {
-            guard let a = c.mac.placed.applied else { return nil }
-            shown = a
-        } else if c.animation.running {
-            return Lag(dx: 0, dy: 0, dw: 0, dh: 0)
-        } else {
-            shown = c.frame
-        }
-        return Lag(dx: shown.minX - box.minX, dy: shown.minY - box.minY, dw: shown.width - box.width, dh: shown.height - box.height)
     }
 
     /// A strip moves with its window's border (lag): bars and border lie together. A parked window's tab

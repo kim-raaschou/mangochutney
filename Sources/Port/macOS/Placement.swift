@@ -7,32 +7,34 @@ import Mango
 final class PlacedWindow {
     /// The frames handed to the app and the last one it answered; while they differ the border stands
     /// where the app last put the window (applied; nil: not in view), as wlroots shows both in one frame.
-    fileprivate(set) var writeSerial = 0
-    fileprivate(set) var confirmedSerial = 0
-    fileprivate(set) var applied: CGRect?
+    fileprivate var writeSerial = 0
+    fileprivate var confirmedSerial = 0
+    fileprivate var applied: CGRect?
     var inSync: Bool { writeSerial == confirmedSerial }
+    /// Parked out of sight: the port's disabled scene node.
+    fileprivate(set) var parked = false
     /// The frames written so far: a read tells whether another was written after it.
-    fileprivate(set) var writes = 0
+    fileprivate var writes = 0
     /// Whether the last frame written was a step of an animation.
-    fileprivate(set) var moving = false
+    fileprivate var moving = false
     /// Parked because the part mango clips away would land on another monitor.
-    fileprivate(set) var offEdge = false
+    fileprivate var offEdge = false
     /// Shown again after it was parked, and the app has not yet moved it back: no border till then, as
     /// wlroots shows the border and the window in one frame.
-    fileprivate(set) var comingBack = false
+    fileprivate var comingBack = false
     /// Till then the app's moves are its answers to the port's writes, not the user's.
-    fileprivate(set) var ignoreMovesUntil: TimeInterval = 0
+    fileprivate var ignoreMovesUntil: TimeInterval = 0
     /// The size the app keeps the window at, larger than its tile; nil while it takes its tile.
-    fileprivate(set) var refusedSize: CGSize?
-    fileprivate(set) var lastReassert: TimeInterval = 0
-    fileprivate(set) var retryTarget: CGRect?
-    fileprivate(set) var retryCount = 0
-    fileprivate(set) var parkRetries = 0
+    fileprivate var refusedSize: CGSize?
+    fileprivate var lastReassert: TimeInterval = 0
+    fileprivate var retryTarget: CGRect?
+    fileprivate var retryCount = 0
+    fileprivate var parkRetries = 0
     /// The size last asked of the window while parked (sizeParked): not asked again till it is shown.
-    fileprivate(set) var parkedSize: CGSize?
+    fileprivate var parkedSize: CGSize?
     /// The display whose corner the window is parked in.
-    fileprivate(set) var parkedOn: CGDirectDisplayID?
-    fileprivate(set) var deferredRetryPending = false
+    fileprivate var parkedOn: CGDirectDisplayID?
+    fileprivate var deferredRetryPending = false
     /// The late read of the window's last write (verifyFrame), replaced by a newer write's.
     fileprivate var verifyTimer: PortTimer?
 }
@@ -66,7 +68,7 @@ extension MacWindowSystem {
 
     /// macOS shows the window again (it put it back after fullscreen): it is no longer parked.
     func shownByMacOS(_ c: Client) {
-        c.parked = false
+        c.mac.placed.parked = false
         c.mac.placed.parkRetries = 0
     }
 
@@ -77,6 +79,64 @@ extension MacWindowSystem {
         p.refusedSize = nil
         p.retryTarget = nil
         p.retryCount = 0
+    }
+
+    /// The window went out of the layout (minimized, in macOS fullscreen, its app hidden): not parked, and
+    /// what the port knew of its place forgotten.
+    func wentAway(_ c: Client) {
+        c.mac.placed.parked = false
+        forgetPlacement(c)
+    }
+
+    /// The window is back in the layout, where the window server shows it (`real`; nil: not known).
+    func cameBack(_ c: Client, at real: CGRect?) {
+        c.mac.placed.parked = false
+        forgetPlacement(c)
+        if let real { c.frame = real }
+    }
+
+    /// The window was found again (its element had died) standing at `frame`.
+    func reacquired(_ c: Client, at frame: CGRect) {
+        c.frame = frame
+        c.mac.placed.parked = false
+    }
+
+    /// macOS put the window back after fullscreen, at `real`: a window it shows on `m` is not parked.
+    func placedAgain(_ c: Client, at real: CGRect, on m: Monitor) {
+        c.frame = real
+        if c.parked && !Hider.isParked(real, in: m.screen.frame) { shownByMacOS(c) }
+    }
+
+    // MARK: Where the border and bars stand
+
+    /// How far the window as macOS shows it is from mango's box this frame (c->animation.current without
+    /// the border): origin and size differences, a smaller window's negative (no CGRect, which would read
+    /// them as a rect of its own).
+    struct Lag: Equatable {
+        var dx: CGFloat, dy: CGFloat, dw: CGFloat, dh: CGFloat
+    }
+
+    /// Whether the window's border is shown: not while parked, nor till a window coming back from parking
+    /// stands where it was written.
+    func showsBorder(_ c: Client) -> Bool { !c.parked && !c.mac.placed.comingBack }
+
+    /// Whether the window is parked with a plate where mango shows its clipped part.
+    func onEdgePlate(_ c: Client) -> Bool { c.mac.placed.offEdge }
+
+    /// The window's lag: till its app has answered, where the app last put it; then, standing still, where
+    /// it stands (an app may refuse its size); while it animates, none. Nil out of view.
+    func lag(_ c: Client) -> Lag? {
+        let box = c.animation.current.insetBy(dx: c.bw, dy: c.bw)
+        let shown: CGRect
+        if !c.mac.placed.inSync {
+            guard let a = c.mac.placed.applied else { return nil }
+            shown = a
+        } else if c.animation.running {
+            return Lag(dx: 0, dy: 0, dw: 0, dh: 0)
+        } else {
+            shown = c.frame
+        }
+        return Lag(dx: shown.minX - box.minX, dy: shown.minY - box.minY, dw: shown.width - box.width, dh: shown.height - box.height)
     }
 
     /// The app's moves of the window are its answers to the port's write for `seconds`; the watcher drops
@@ -176,7 +236,7 @@ extension MacWindowSystem {
         } else {
             placing.parkAtCommit.remove(c.windowID)
             if c.parked {
-                c.parked = false
+                c.mac.placed.parked = false
                 p.parkRetries = 0
                 p.offEdge = false
                 p.comingBack = true
@@ -226,7 +286,7 @@ extension MacWindowSystem {
         // monitor's corner is parked in its own.
         for c in server.clientsAll where c.parked && (!c.mac.sceneNodeEnabled || !c.mac.sceneSurfaceEnabled) {
             guard let m = monitor(of: c), c.mac.placed.parkedOn != m.screen.displayID else { continue }
-            c.parked = false
+            c.mac.placed.parked = false
             c.mac.placed.parkRetries = 0
             park(c)
             changed = true
@@ -327,7 +387,7 @@ extension MacWindowSystem {
             guard p.offEdge else { return }
             p.offEdge = false
             hideEdgePlate(c.windowID)
-            c.parked = false
+            c.mac.placed.parked = false
             p.parkRetries = 0
         }
         p.parkedSize = nil
@@ -532,7 +592,7 @@ extension MacWindowSystem {
         guard !c.parked, !leftToMacOS(c), !fullscreenTagViewed(c), let m = monitor(of: c), let q = writer(for: c.pid) else { return }
         c.mac.placed.moving = false
         c.mac.placed.parkedOn = m.screen.displayID
-        c.parked = true
+        c.mac.placed.parked = true
         let was = c.frame
         c.frame = CGRect(origin: parkedOrigin(c, on: m), size: c.frame.size)
         holdMoves(c, for: 0.5, atSource: 0.5)
@@ -549,7 +609,7 @@ extension MacWindowSystem {
     func parkAgainAfterScreensChanged() {
         for c in server.clientsAll where c.parked {
             guard let m = monitor(of: c), c.frame.origin != parkedOrigin(c, on: m) else { continue }
-            c.parked = false
+            c.mac.placed.parked = false
             c.mac.placed.parkRetries = 0
             park(c)
         }
@@ -563,7 +623,7 @@ extension MacWindowSystem {
         c.mac.placed.parkRetries += 1
         wlrLog(.debug, "\(c.appName): window \(c.windowID) is hidden but in view at \(actual); parking it again")
         c.frame = actual
-        c.parked = false
+        c.mac.placed.parked = false
         park(c)
     }
 }

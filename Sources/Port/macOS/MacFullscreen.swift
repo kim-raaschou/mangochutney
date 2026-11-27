@@ -136,11 +136,8 @@ extension MacWindowSystem {
     /// The window's frame read again and its monitor's layout written.
     func placeAgain(_ id: ClientID) {
         guard let c = server.clientByWindowID(id), let m = c.mon else { return }
-        if let real = windowServerFrame(c.windowID) {
-            c.frame = real
-            // macOS put it back where it stood before fullscreen: a window it shows is not parked
-            if c.parked && !Hider.isParked(real, in: m.screen.frame) { shownByMacOS(c) }
-        }
+        // macOS put it back where it stood before fullscreen: a window it shows is not parked
+        if let real = windowServerFrame(c.windowID) { placedAgain(c, at: real, on: m) }
         server.arrange(m, false, false)
         // A window out of view was not parked while macOS had it in fullscreen; mango's scene is
         // unchanged, so it is parked now.
