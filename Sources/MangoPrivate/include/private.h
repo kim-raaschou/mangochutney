@@ -11,15 +11,10 @@ AXError _AXUIElementGetWindow(AXUIElementRef element, uint32_t *identifier);
 // Spaces, which the app's window list leaves out (used by AltTab).
 AXUIElementRef _AXUIElementCreateWithRemoteToken(CFDataRef data) CF_RETURNS_RETAINED;
 
-// SkyLight read-only helpers (reverse engineered by yabai / rift).
+// SkyLight (reverse engineered by yabai / rift).
 int SLSMainConnectionID(void);
 /// "SetsCursorInBackground" lets a background app hide the cursor.
 CGError SLSSetConnectionProperty(int cid, int targetCid, CFStringRef key, CFTypeRef value);
-CGError SLSGetWindowBounds(int cid, uint32_t wid, CGRect *frame);
-CGError SLSGetWindowLevel(int cid, uint32_t wid, int *level);
-CGError SLSGetWindowAlpha(int cid, uint32_t wid, float *alpha);
-CGError SLSWindowIsOrderedIn(int cid, uint32_t wid, uint8_t *ordered);
-CGError SLSGetCurrentCursorLocation(int cid, CGPoint *point);
 // Finds the window under a point (direction 1 = top-down).
 int SLSFindWindowAndOwner(int cid, int zero, int one, int zero_again,
                           CGPoint *screen_point, CGPoint *window_point,
@@ -64,7 +59,6 @@ void MTRegisterContactFrameCallback(MTDeviceRef device, MTContactCallbackFunctio
 void MTUnregisterContactFrameCallback(MTDeviceRef device, MTContactCallbackFunction callback);
 void MTDeviceStart(MTDeviceRef device, int unused);
 void MTDeviceStop(MTDeviceRef device);
-bool MTDeviceIsBuiltIn(MTDeviceRef device);
 /// The sensor's size, in hundredths of a millimetre.
 int MTDeviceGetSensorSurfaceDimensions(MTDeviceRef device, int *width, int *height);
 

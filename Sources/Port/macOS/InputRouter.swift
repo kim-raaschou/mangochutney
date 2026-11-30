@@ -160,7 +160,9 @@ final class InputRouter: @unchecked Sendable {
         onMain { [weak self] server in
             if let k = repeatKey, let self { self.lock.lock(); self.repeatQueued.remove(k); self.lock.unlock() }
             let started = CACurrentMediaTime()
+            let before = MainActivity.begin("a key")
             server.handleKeyboardKey(main)
+            MainActivity.end(before)
             let waited = (started - queued) * 1000, ran = (CACurrentMediaTime() - started) * 1000
             if waited > 50 || ran > 50 {
                 wlrLog(.info, String(format: "key: waited %.0f ms for the main thread, ran %.0f ms", waited, ran))

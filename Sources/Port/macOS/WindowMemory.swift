@@ -10,7 +10,6 @@ final class WindowMemory {
     let session = SavedLayout.currentSession
     var lastSaved: SavedLayout?
     let queue = DispatchQueue(label: "mango.layout", qos: .utility)
-    private var pruning = false
     /// The managed windows when the saved entries were last pruned.
     private var prunedWith: Set<ClientID>?
 
@@ -118,24 +117,13 @@ final class WindowMemory {
             queue.sync { Self.write(now, to: url) }
             return
         }
-        // The window server's list is asked for on the memory's queue: on the main thread it is a round trip
-        // at every status change while saved entries remain. It is asked for only when the managed windows
-        // changed: asked off the main thread while the main thread commits its windows (a drag moves the
-        // borders at every frame), the window server holds both for up to 400 ms.
+        // The window server's list is asked for on the main thread, and only when the managed windows
+        // changed: asked off it while the main thread commits its windows, the two hold each other till
+        // the window server gives up, half a second.
         let managed = Set(server.clientsAll.map(\.windowID))
-        if departed.hasSavedEntries && !pruning && managed != prunedWith {
-            pruning = true
+        if departed.hasSavedEntries && managed != prunedWith {
             prunedWith = managed
-            queue.async { [weak self] in
-                let ids = AppWorker.allWindowIDs()
-                DispatchQueue.main.async {
-                    MainActor.assumeIsolated {
-                        guard let self else { return }
-                        self.pruning = false
-                        self.departed.dropSaved(keeping: ids)
-                    }
-                }
-            }
+            departed.dropSaved(keeping: Set(WindowServerQuery.allWindowIDs()))
         }
         let now = currentLayout(server)
         guard now != lastSaved else { return }

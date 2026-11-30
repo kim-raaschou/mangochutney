@@ -77,8 +77,7 @@ public enum MacOsWindowLevel: Sendable, Equatable {
     }
 
     static func of(_ windowId: CGWindowID) -> MacOsWindowLevel? {
-        guard let info = CGWindowListCopyWindowInfo([.optionIncludingWindow], windowId) as? [[String: Any]],
-              let dict = info.first, dict[kCGWindowIsOnscreen as String] as? Bool == true,
+        guard let dict = WindowServerQuery.windowInfo([.optionIncludingWindow], windowId).first, dict[kCGWindowIsOnscreen as String] as? Bool == true,
               let layer = dict[kCGWindowLayer as String] as? Int else { return nil }
         return .new(windowLevel: layer)
     }

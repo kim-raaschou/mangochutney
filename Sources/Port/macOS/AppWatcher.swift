@@ -261,8 +261,7 @@ public final class AppWorker: @unchecked Sendable {
     /// way), each once. A window in macOS fullscreen is taken, and one mango managed before it restarted;
     /// a window on another desktop is not.
     private func onOtherSpaces(besides listed: [CGWindowID]) -> [(CGWindowID, AXUIElement)] {
-        guard let info = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID)
-                as? [[String: Any]] else { return [] }
+        let info = WindowServerQuery.windowInfo([.optionAll, .excludeDesktopElements])
         var wanted = Set<CGWindowID>()
         for w in info {
             guard (w[kCGWindowOwnerPID as String] as? pid_t) == pid, (w[kCGWindowLayer as String] as? Int) == 0,
@@ -343,32 +342,17 @@ public final class AppWorker: @unchecked Sendable {
     }
 
     public static func windowServerFrame(_ id: CGWindowID) -> CGRect? {
-        guard let info = CGWindowListCopyWindowInfo([.optionIncludingWindow], id) as? [[String: Any]],
-              let bounds = info.first?[kCGWindowBounds as String] as? NSDictionary else { return nil }
+        guard let bounds = WindowServerQuery.windowInfo([.optionIncludingWindow], id).first?[kCGWindowBounds as String] as? NSDictionary
+        else { return nil }
         return CGRect(dictionaryRepresentation: bounds as CFDictionary)
     }
 
     public static func stackingOrder() -> [StackedWindow] {
-        guard let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return [] }
-        return info.compactMap { w in
+        return WindowServerQuery.windowInfo([.optionOnScreenOnly, .excludeDesktopElements]).compactMap { w in
             guard let id = (w[kCGWindowNumber as String] as? NSNumber)?.uint32Value,
                   let b = w[kCGWindowBounds as String] as? NSDictionary,
                   let r = CGRect(dictionaryRepresentation: b as CFDictionary) else { return nil }
             return StackedWindow(id: id, frame: r, opaque: ((w[kCGWindowAlpha as String] as? Double) ?? 1) >= 1)
-        }
-    }
-
-    public static func allWindowIDs() -> Set<CGWindowID> {
-        guard let list = mango_WindowListCreate() else { return [] }
-        return Set((0..<CFArrayGetCount(list)).map {
-            CGWindowID(truncatingIfNeeded: UInt(bitPattern: CFArrayGetValueAtIndex(list, $0)))
-        })
-    }
-
-    public static func onScreenOrder() -> [CGWindowID] {
-        guard let list = mango_WindowListCreateOnScreen() else { return [] }
-        return (0..<CFArrayGetCount(list)).map {
-            CGWindowID(truncatingIfNeeded: UInt(bitPattern: CFArrayGetValueAtIndex(list, $0)))
         }
     }
 
@@ -588,7 +572,9 @@ public final class AppWatcher {
     private func receive(_ e: AppEvent, pid: pid_t) {
         guard apps[pid] != nil else { return }
         let start = CACurrentMediaTime()
+        let before = MainActivity.begin("\(Self.kind(e)) from \(apps[pid]?.name ?? "\(pid)")")
         defer {
+            MainActivity.end(before)
             let ms = (CACurrentMediaTime() - start) * 1000
             if ms > 50 { wlrLog(.info, String(format: "slow on the main thread: %@ from %@ took %.0f ms", Self.kind(e), apps[pid]?.name ?? "\(pid)", ms)) }
         }

@@ -93,19 +93,11 @@ extension MacWindowSystem {
         }
     }
 
-    /// The window server's stacking is asked for off the main thread (it waits for the window server's
-    /// pending transactions); the overlays are ordered on the main thread with what it answered.
+    /// The window server's stacking is asked for on the main thread: asked off it while the main thread
+    /// commits its windows, the two hold each other till the window server gives up, half a second.
     private func restackNow(_ pid: pid_t, reserve: Bool = true) {
-        let onScreenOrder = native.onScreenOrder
-        Self.stackingQueue.async { [weak self] in
-            let order = onScreenOrder()
-            DispatchQueue.main.async {
-                MainActor.assumeIsolated { self?.restackApply(pid, order, reserve: reserve) }
-            }
-        }
+        restackApply(pid, native.onScreenOrder(), reserve: reserve)
     }
-
-    private static let stackingQueue = DispatchQueue(label: "mango.stacking", qos: .userInteractive)
 
     private func restackApply(_ pid: pid_t, _ order: [CGWindowID], reserve: Bool) {
         let ids = Set(server.clientsAll.filter { $0.pid == pid }.map(\.windowID))
