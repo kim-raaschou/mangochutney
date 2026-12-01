@@ -53,6 +53,23 @@ final class FullscreenTagTests: MangoTestCase {
 
     // MARK: in and out
 
+    func testTheFTagsCloseUpAfterOneThatLeft() {
+        let r = rig()
+        fullscreen(r, 1, true)
+        fullscreen(r, 2, true)
+        fullscreen(r, 3, true)
+        XCTAssertEqual([1, 2, 3].map { r.server.clientByWindowID($0)?.tags }, [f1, f1 << 1, f1 << 2])
+        XCTAssertEqual(viewed(r), f1 << 2)
+        fullscreen(r, 1, false)
+        XCTAssertEqual([2, 3].map { r.server.clientByWindowID($0)?.tags }, [f1, f1 << 1], "each a tag down")
+        XCTAssertEqual([2, 3].map { home(r, $0)?.bit }, [f1, f1 << 1])
+        XCTAssertNil(r.server.dispatch(Dispatch(name: "chutney_view_fullscreen", args: ["2"])))
+        XCTAssertEqual(viewed(r), f1 << 1, "F2 is window 3 now")
+        XCTAssertEqual(r.server.focused?.windowID, 3)
+        fullscreen(r, 2, false)
+        XCTAssertEqual(r.server.clientByWindowID(3)?.tags, f1)
+    }
+
     func testInFullscreenItIsAloneOnF1() {
         let r = rig()
         let c = r.server.clientByWindowID(2)!
@@ -515,17 +532,12 @@ final class FullscreenTagTests: MangoTestCase {
         XCTAssertEqual(r.server.clientByWindowID(9)?.tags, f1)
     }
 
-    // MARK: the menu bar and keys
+    // MARK: the cards and keys
 
-    func testTheMenuBarShowsItsApp() {
+    func testTheMenuBarDoesNotShowIt() {
         let r = rig()
         fullscreen(r, 2, true)
-        let f = MenuBarStatus.monitors(r.server)[0].tags.first { $0.label == "F1" }
-        XCTAssertEqual(f?.app, getpid())
-        XCTAssertEqual(f?.active, true)
-        _ = r.server.dispatch(Dispatch(name: "view", args: ["1"]))
-        MenuBarStatus.viewTag(r.server, monitor: r.monitor.screen.name, tag: 10)
-        XCTAssertEqual(viewed(r), f1, "a click on it goes to it")
+        XCTAssertTrue(MenuBarStatus.monitors(r.server)[0].tags.allSatisfy { $0.number <= r.server.config.tagNum })
     }
 
     func testTheDispatcherViewsTheFTag() {
@@ -544,24 +556,23 @@ final class FullscreenTagTests: MangoTestCase {
     func testTheToggleDispatcher() {
         let r = rig()
         let c = r.server.clientByWindowID(2)!
-        let f3 = f1 << 2, f5 = f1 << 4
         func toggle(_ n: Int) { XCTAssertNil(r.server.dispatch(Dispatch(name: "chutney_toggle_fullscreen", args: ["\(n)"]))) }
         r.server.clientFocus(c, true)
         toggle(3)
         XCTAssertTrue(c.isfullscreen, "into fullscreen")
         fullscreen(r, 2, true)
-        XCTAssertEqual(c.tags, f3, "on the F tag asked for, not the first free")
+        XCTAssertEqual(c.tags, f1, "on the first F tag: there is no hole before it")
         toggle(5)
-        XCTAssertEqual(c.tags, f5, "moved to F5")
-        XCTAssertEqual(viewed(r), f5)
+        XCTAssertEqual(c.tags, f1, "on an F tag already: it stays")
+        XCTAssertEqual(viewed(r), f1)
         _ = r.server.dispatch(Dispatch(name: "view", args: ["1"]))
         let other = r.server.clientByWindowID(1)!
         r.server.clientFocus(other, true)
-        toggle(5)
-        XCTAssertEqual(viewed(r), f5, "another window's F tag: viewed")
+        toggle(1)
+        XCTAssertEqual(viewed(r), f1, "another window's F tag: viewed")
         XCTAssertTrue(r.server.focused === c)
         XCTAssertFalse(other.isfullscreen)
-        toggle(5)
+        toggle(1)
         XCTAssertFalse(c.isfullscreen, "its own F tag: out")
         fullscreen(r, 2, false)
         XCTAssertEqual(c.tags, 1, "back on its tag")

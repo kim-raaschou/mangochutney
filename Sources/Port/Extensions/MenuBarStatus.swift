@@ -5,12 +5,8 @@ public struct MenuBarTag: Equatable {
     public var number: Int
     public var active: Bool
     public var overlap: Bool
-    /// Port extension: chutney_fullscreen_tag. An F tag: its window's app, drawn by its icon, and its name.
-    public var app: pid_t?
-    public var label: String?
-
-    public init(number: Int, active: Bool, overlap: Bool = false, app: pid_t? = nil, label: String? = nil) {
-        self.number = number; self.active = active; self.overlap = overlap; self.app = app; self.label = label
+    public init(number: Int, active: Bool, overlap: Bool = false) {
+        self.number = number; self.active = active; self.overlap = overlap
     }
 }
 
@@ -53,7 +49,6 @@ public enum MenuBarStatus {
                 tags.append(MenuBarTag(number: i, active: active, overlap: overlaps(server, m, tag: i)))
             }
         }
-        tags += FullscreenTag.menuBarTags(server, m)   // Port extension: chutney_fullscreen_tag
         if m.tagset[m.seltags] & (1 << 31) != 0 {
             tags.append(MenuBarTag(number: 0, active: true, overlap: overlaps(server, m, tag: 0)))
         }
@@ -88,7 +83,6 @@ public enum MenuBarStatus {
     public static func viewTag(_ server: MangoServer, monitor name: String, tag: Int) {
         guard tag > 0, let m = server.monitors.first(where: { $0.screen.name == name }) else { return }
         if m !== server.selectedMonitor { server.chutneyFocusMonitor(m) }
-        if tag > server.config.tagNum { return FullscreenTag.viewTag(server, m, tag: tag) }   // Port extension: chutney_fullscreen_tag
         _ = server.dispatch(Dispatch(name: "view", args: ["\(tag)"]))
     }
 }

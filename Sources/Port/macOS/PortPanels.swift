@@ -115,27 +115,33 @@ final class AppKitPanels: PortPanels {
     var overviewShown: Bool { !overviewOverlays.isEmpty }
 
     private func card(_ c: OverviewCard) -> OverviewOverlay.Card {
-        .init(id: c.id, frame: c.frame, title: c.title, pid: c.pid, focused: c.focused,
-              fullscreen: mac.server.clientByWindowID(c.id).map { mac.nativeFullscreen($0) } ?? false)
+        let client = mac.server.clientByWindowID(c.id)
+        return .init(id: c.id, frame: c.frame, title: c.title, pid: c.pid, focused: c.focused,
+                     fullscreen: client.map { mac.nativeFullscreen($0) } ?? false, mark: mark(c.id))
     }
 
     func showSwitcher(panel: CGRect, tiles: [SwitcherTilePicture], look: SwitcherLook, scale: CGFloat) {
         switcherPanel?.close()
-        switcherPanel = SwitcherPanel(panel: panel, tiles: tiles.map(Self.tile),
+        switcherPanel = SwitcherPanel(panel: panel, tiles: tiles.map(tile),
                                       style: .init(focus: look.focus, border: look.border,
                                                    macOS: mac.server.config.chutneyMacOSAppearance),
                                       scale: scale)
     }
 
-    func switcherApplyHighlight(_ tiles: [SwitcherTilePicture]) { switcherPanel?.highlight(tiles.map(Self.tile)) }
+    func switcherApplyHighlight(_ tiles: [SwitcherTilePicture]) { switcherPanel?.highlight(tiles.map(tile)) }
 
     func closeSwitcher() {
         switcherPanel?.close()
         switcherPanel = nil
     }
 
-    static func tile(_ t: SwitcherTilePicture) -> SwitcherPanel.Tile {
-        .init(id: t.id, frame: t.frame, size: t.size, pid: t.pid, highlighted: t.highlighted)
+    private func tile(_ t: SwitcherTilePicture) -> SwitcherPanel.Tile {
+        .init(id: t.id, frame: t.frame, size: t.size, pid: t.pid, highlighted: t.highlighted, mark: mark(t.id))
+    }
+
+    /// Port extension: chutney_fullscreen_tag. A window's F tag, on its card.
+    private func mark(_ id: ClientID) -> String? {
+        mac.server.clientByWindowID(id).flatMap { FullscreenTag.mark(mac.server, $0) }
     }
 
     func barDecoration(_ m: Monitor, _ data: DecorateDrawData, _ width: CGFloat, _ height: CGFloat) -> MangoBarDecoration? {

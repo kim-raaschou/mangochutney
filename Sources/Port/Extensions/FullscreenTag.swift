@@ -5,8 +5,8 @@ import Mango
 /// Port extension: not in mango. chutney_fullscreen_tag: as macOS gives a window in fullscreen its own
 /// Space, mango gives it its own tag. The tags F1–F12 lie above mango's tags (tag_num) and below the
 /// special tag. A window mango manages that goes into macOS fullscreen moves alone to the first free F tag
-/// on its monitor, and that tag is viewed; the tag it left closes up. While an F tag is viewed the other
-/// view of the monitor is the desktop's, and the desktop's windows stay where they are. Into its Space,
+/// on its monitor, and that tag is viewed; the tag it left closes up. The F tags have no hole: a window
+/// after one that left moves down. While an F tag is viewed the other view of the monitor is the desktop's, and the desktop's windows stay where they are. Into its Space,
 /// its F tag is viewed; out of it, the desktop's view, and a tag with no window to focus takes macOS back
 /// to the desktop by mango's own window there. An F tag holds its window alone: mango's keys used from it
 /// (tag, toggletag, toggleview) change the window's own tags, not the F tag. Out of fullscreen it is back
@@ -25,8 +25,6 @@ enum FullscreenTag {
         var homes: [ClientID: Home] = [:]
         var viewed: Set<CGDirectDisplayID> = []
         var anchors: [CGDirectDisplayID: SpaceAnchorWindow] = [:]
-        /// The F tag chutney_toggle_fullscreen asked for, while macOS takes the window into fullscreen.
-        var wanted: [ClientID: UInt32] = [:]
         /// Each window's macOS fullscreen as the extension knows it.
         var windows: [ClientID: Window] = [:]
         /// The windows on F tags shown on their own tags in mango's overview.
@@ -86,6 +84,37 @@ enum FullscreenTag {
             .flatMap { server.clientByWindowID($0.key) }
     }
 
+    /// The F tags of a monitor have no hole: its Nth window in fullscreen is on its Nth F tag. A window after a tag left empty moves down, and a view of
+    /// its tag with it. The monitors where one moved.
+    static func closeUp(_ server: MangoServer) -> [Monitor] {
+        let mac = server.mac
+        let all = bits(server.config)
+        var moved: [Monitor] = []
+        for m in server.monitors {
+            let windows = mac.fullscreenTag.homes.compactMap { id, home -> (c: Client, bit: UInt32)? in
+                guard let c = server.clientByWindowID(id), c.mon === m else { return nil }
+                return (c, home.bit)
+            }.sorted { ($0.bit, $0.c.windowID) < ($1.bit, $1.c.windowID) }
+            var to: [(from: UInt32, to: UInt32)] = []
+            for (i, w) in windows.enumerated() where i < all.count && all[i] != w.bit {
+                to.append((w.bit, all[i]))
+                mac.fullscreenTag.homes[w.c.windowID]?.bit = all[i]
+                if w.c.tags & w.bit != 0 { w.c.tags = w.c.tags & ~w.bit | all[i] }
+                wlrLog(.info, "chutney_fullscreen_tag: \(w.c.appName) window \(w.c.windowID) moves from \(name(w.bit, server.config)) to \(name(all[i], server.config))")
+            }
+            guard !to.isEmpty else { continue }
+            for i in m.tagset.indices {
+                let view = m.tagset[i]
+                m.tagset[i] = to.reduce(view & ~to.reduce(0) { $0 | $1.from }) { view & $1.from != 0 ? $0 | $1.to : $0 }
+            }
+            func tag(_ bit: UInt32) -> UInt32 { UInt32(bit.trailingZeroBitCount + 1) }
+            if let now = to.first(where: { tag($0.from) == m.pertag.curtag }) { m.pertag.curtag = tag(now.to) }
+            if let before = to.first(where: { tag($0.from) == m.pertag.prevtag }) { m.pertag.prevtag = tag(before.to) }
+            moved.append(m)
+        }
+        return moved
+    }
+
     // MARK: in and out
 
     /// A window mapped (`map`) while macOS has it in fullscreen (`onFTag`): nothing is written to it, and
@@ -98,16 +127,14 @@ enum FullscreenTag {
         if !enter(server, c, discovered: true) { server.mac.goAway(c, .fullscreen) }
     }
 
-    /// The first F tag on `m` with no window but `c`'s.
+    /// The first F tag on `m` with no window but `c`'s (the one after the last: closeUp leaves no hole).
     static func freeBit(_ server: MangoServer, _ c: Client, _ m: Monitor) -> UInt32? {
         let used = server.clientsAll.filter { $0 !== c && $0.mon === m }.reduce(UInt32(0)) { $0 | $1.tags }
-        if let bit = server.mac.fullscreenTag.wanted[c.windowID], used & bit == 0 { return bit }
         return bits(server.config).first { used & $0 == 0 }
     }
 
     static func enter(_ server: MangoServer, _ c: Client, discovered: Bool = false) -> Bool {
         guard isOn(server), let m = c.mon, let bit = freeBit(server, c, m) else { return false }
-        server.mac.fullscreenTag.wanted[c.windowID] = nil
         if server.selectedMonitor?.isoverview == true { _ = server.dispatch(Dispatch(name: "toggleoverview")) }
         let mac = server.mac
         let own = c.tags & ~mask(server.config)
@@ -190,7 +217,6 @@ enum FullscreenTag {
     /// macOS may still be on its way out after the Space change.
     static func notTaken(_ server: MangoServer, _ c: Client) {
         wlrLog(.info, "chutney_fullscreen_tag: \(c.appName) window \(c.windowID) was not taken into macOS fullscreen")
-        server.mac.fullscreenTag.wanted[c.windowID] = nil
         server.mac.fullscreenTag[c].scheduled = false
         server.mac.fullscreenTag[c].pending = false
         if c.isfullscreen {
@@ -257,10 +283,10 @@ enum FullscreenTag {
     /// to tags with no window to focus takes macOS back to the desktop by mango's own window there.
     static func statusChanged(_ server: MangoServer) {
         guard isOn(server) || !server.mac.fullscreenTag.homes.isEmpty else { return }
+        var changed = closeUp(server)
         if overview(server) { return }
         let mac = server.mac
         let f = mask(server.config)
-        var changed: [Monitor] = []
         var follow: [(Monitor, UInt32)] = []
         for (id, home) in mac.fullscreenTag.homes where !mac.fullscreenTag.inOverview.contains(id) {
             guard let c = server.clientByWindowID(id), !isglobal(c), c.tags != home.bit else { continue }
@@ -374,15 +400,23 @@ enum FullscreenTag {
         return (desktop, other & f == 0 ? other : desktop)
     }
 
-    // MARK: the menu bar and keys
+    // MARK: the cards and keys
 
-    /// The F tags on `m`, each with its window's app.
-    static func menuBarTags(_ server: MangoServer, _ m: Monitor) -> [MenuBarTag] {
-        bits(server.config).compactMap { bit in
-            guard let c = window(server, on: m, bit) else { return nil }
-            return MenuBarTag(number: bit.trailingZeroBitCount + 1, active: m.tagset[m.seltags] & bit != 0,
-                              app: c.pid, label: name(bit, server.config))
+    /// "F3" for a window on an F tag: the mark on its cards.
+    static func mark(_ server: MangoServer, _ c: Client) -> String? {
+        guard isOn(server), let home = server.mac.fullscreenTag.homes[c.windowID] else { return nil }
+        return name(home.bit, server.config)
+    }
+
+    /// The F tags with a window, by number, each with its app's name: what chutney_view_fullscreen,N goes to.
+    static func apps(_ server: MangoServer) -> [Int: String] {
+        guard isOn(server) else { return [:] }
+        let monitors = [server.selectedMonitor].compactMap { $0 } + server.monitors.filter { $0 !== server.selectedMonitor }
+        var apps: [Int: String] = [:]
+        for (i, bit) in bits(server.config).enumerated() {
+            if let c = monitors.lazy.compactMap({ window(server, on: $0, bit) }).first { apps[i + 1] = c.appName }
         }
+        return apps
     }
 
     /// The dispatcher chutney_view_fullscreen,N: F tag N, on the selected monitor or else the first that
@@ -401,8 +435,9 @@ enum FullscreenTag {
     }
 
     /// The dispatcher chutney_toggle_fullscreen,N: the focused window on F tag N goes out of macOS
-    /// fullscreen, back on its tag; with F tag N empty the focused window goes into it (or moves there from
-    /// another F tag); another window on F tag N is viewed; nothing focused, as chutney_view_fullscreen.
+    /// fullscreen, back on its tag; with F tag N empty the focused window goes into fullscreen, on the F tag
+    /// after the last (closeUp leaves no hole), and one on an F tag already stays; another window on F tag N
+    /// is viewed; nothing focused, as chutney_view_fullscreen.
     static func toggleDispatch(_ server: MangoServer, _ arg: String) -> String? {
         let bits = bits(server.config)
         guard isOn(server), let n = Int(arg.trimmingCharacters(in: .whitespaces)), n >= 1, n <= bits.count else {
@@ -425,24 +460,13 @@ enum FullscreenTag {
             }
             return nil
         }
-        if server.mac.fullscreenTag.homes[c.windowID] != nil {
-            server.mac.fullscreenTag.homes[c.windowID]?.bit = bit
-            c.tags = bit
-            view(server, m, bit)
-            return nil
-        }
-        server.mac.fullscreenTag.wanted[c.windowID] = bit
+        if server.mac.fullscreenTag.homes[c.windowID] != nil { return nil }
         if !c.isfullscreen {
             _ = server.dispatch(Dispatch(name: "togglefullscreen"), target: c, rescan: false)
         } else {
             notify(server, c, true)
         }
         return nil
-    }
-
-    /// A click on an F tag: its window focused, so macOS goes to its Space.
-    static func viewTag(_ server: MangoServer, _ m: Monitor, tag: Int) {
-        view(server, m, UInt32(1) << UInt32(tag - 1))
     }
 
     /// mango's own window on `m`'s desktop focused, so macOS leaves a fullscreen Space for the desktop.

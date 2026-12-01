@@ -75,8 +75,8 @@ Lavet 16. november (sidesession):
 en ny port-dispatcher `chutney_toggle_fullscreen,N` (`Port/Extensions`, under
 `chutney_fullscreen_tag`, slået fra uden nøglen) afløser `chutney_view_fullscreen` på HYPER+Fn.
 1. Fokus på vinduet på F-tag N: det går ud af macOS-fuldskærm og tilbage på sit tag og sin plads.
-2. F-tag N tomt og et vindue i fokus: det går i macOS-fuldskærm på F-tag N (ikke første ledige);
-   ligger det i fuldskærm på et andet F-tag, flytter det til N.
+2. F-tag N tomt og et vindue i fokus: det går i macOS-fuldskærm på F-tagget efter det sidste (F-tags har ingen huller, 30. november);
+   ligger det allerede på et F-tag, sker der intet.
 3. F-tag N har en anden app end den fokuserede: gå til den, og den får fokus; intet ind eller ud.
 4. F-tag N tomt og intet i fokus: ingenting.
 

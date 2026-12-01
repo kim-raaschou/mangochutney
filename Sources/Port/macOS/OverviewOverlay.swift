@@ -11,6 +11,7 @@ final class OverviewOverlay {
         var focused: Bool
         /// In macOS fullscreen: on another Space it gives no picture, and its card keeps its app's icon.
         var fullscreen = false
+        var mark: String?
     }
 
     private let window: NSWindow
@@ -108,6 +109,7 @@ final class OverviewOverlay {
         title.truncationMode = .end
         title.contentsScale = NSScreen.main?.backingScaleFactor ?? 2
         l.addSublayer(title)
+        l.addSublayer(CardMark.layer())
         parent.addSublayer(l)
         layers[c.id] = l
         return l
@@ -122,6 +124,8 @@ final class OverviewOverlay {
                 s.frame = CGRect(x: b.midX - side / 2, y: b.midY - side / 2 - 10, width: side, height: side)
             case "title":
                 s.frame = CGRect(x: 8, y: b.midY + side(b) / 2, width: b.width - 16, height: 18)
+            case CardMark.name:
+                CardMark.set(s, c.mark, in: b)
             default:
                 break
             }

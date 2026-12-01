@@ -15,6 +15,8 @@ struct HotkeysContext: Equatable {
     var overview = false
     var gaps = true
     var appSteps: [String: HotkeysAppStep] = [:]
+    /// chutney_fullscreen_tag: the F tags with a window, each its app's name.
+    var fullscreenApps: [Int: String] = [:]
 }
 
 struct HotkeysAppStep: Equatable {
@@ -435,6 +437,12 @@ final class HotkeysModel: ObservableObject {
              "exchange_client", "zoom", "movewin", "resizewin", "smartmovewin", "smartresizewin", "centerwin",
              "tag_special_tag", "focusid":
             return (nil, c.hasFocused)
+        case "chutney_view_fullscreen":
+            let app = Int(a0).flatMap { c.fullscreenApps[$0] }
+            return (app, app != nil)
+        case "chutney_toggle_fullscreen":
+            let app = Int(a0).flatMap { c.fullscreenApps[$0] }
+            return (app, app != nil || c.hasFocused)
         case "setlayout": return (a0 == c.layout ? "●" : nil, true)
         case "scroller_stack", "set_proportion", "switch_proportion_preset":
             return (nil, c.hasFocused && scrollerLayouts.contains(c.layout))

@@ -182,11 +182,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let title = NSMutableAttributedString()
         let near: CGFloat = 3, apart: CGFloat = 7
         let middle = font.capHeight / 2
+        var endsInSpace = false
         func text(_ s: String, dim: Bool = false, overlap: Bool = false) {
             var attrs: [NSAttributedString.Key: Any] = [.font: font]
             if dim { attrs[.foregroundColor] = NSColor.secondaryLabelColor }
             if overlap { attrs[.foregroundColor] = Self.overlapColor.withAlphaComponent(dim ? 0.6 : 1) }
             title.append(NSAttributedString(string: s, attributes: attrs))
+            endsInSpace = false
         }
         func space(_ points: CGFloat) {
             guard title.length > 0 else { return }
@@ -194,6 +196,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             a.image = NSImage(size: NSSize(width: points, height: 1))
             a.bounds = CGRect(x: 0, y: 0, width: points, height: 1)
             title.append(NSAttributedString(attachment: a))
+            endsInSpace = true
         }
         func image(_ img: NSImage, height: CGFloat? = nil) {
             let h = height ?? img.size.height
@@ -202,11 +205,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             a.image = img
             a.bounds = CGRect(x: 0, y: ((middle - h / 2) * 2).rounded() / 2, width: w, height: h)
             title.append(NSAttributedString(attachment: a))
+            endsInSpace = false
         }
         let cell = Self.tagImage(MenuBarTag(number: 1, active: false), style: style)?.size.height ?? 16
         if logo != "off", let img = Self.logo(mono: logo == "mono") {
             image(img, height: cell)
             space(apart + 0.5)
+        }
+        if !mode.isEmpty {
+            let active = mode != "default"
+            if style != "text", let img = Self.modeImage(mode, style: style, active: active) {
+                image(img, height: cell)
+                space(near)
+            } else {
+                let c = active ? (mode.first.map(String.init) ?? "?") : "M"
+                text(active ? "[\(c)]" : " \(c) ")
+            }
         }
         for (n, m) in monitors.enumerated() {
             let dim = monitors.count > 1 && !m.selected
@@ -218,11 +232,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 let start = title.size().width
                 defer { tagSpans.append((start, title.size().width, m.name, t.number)) }
                 if style == "text" {
-                    let c = t.label ?? (t.number == 0 ? "S" : "\(t.number)")
+                    let c = t.number == 0 ? "S" : "\(t.number)"
                     text(t.active ? "[\(c)]" : " \(c) ", dim: dim, overlap: t.overlap)
-                } else if let pid = t.app, let img = Self.appTagImage(pid, active: t.active, dim: dim, size: cell) {
-                    image(img, height: cell)   // Port extension: chutney_fullscreen_tag, its window's app
-                    if i < m.tags.count - 1 { space(near) }
                 } else if let img = Self.tagImage(t, style: style, dim: dim) {
                     image(img, height: cell)
                     if i < m.tags.count - 1 { space(near) }
@@ -239,15 +250,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             space(apart)
         }
-        if !mode.isEmpty {
-            let active = mode != "default"
-            if style != "text", let img = Self.modeImage(mode, style: style, active: active) {
-                image(img, height: cell)
-            } else {
-                let c = active ? (mode.first.map(String.init) ?? "?") : "M"
-                text(active ? "[\(c)]" : " \(c) ")
-            }
-        } else if title.length > 0 {
+        if endsInSpace {
             title.deleteCharacters(in: NSRange(location: title.length - 1, length: 1))
         }
         b.attributedTitle = title
@@ -272,18 +275,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     static let overlapColor = NSColor.systemOrange   // Port extension: chutney_overlap_warning
-
-    /// Port extension: chutney_fullscreen_tag. An F tag drawn as its window's app: whole when viewed, faint when not.
-    static func appTagImage(_ pid: pid_t, active: Bool, dim: Bool, size: CGFloat) -> NSImage? {
-        guard let app = NSRunningApplication(processIdentifier: pid), let icon = app.icon else { return nil }
-        let alpha: CGFloat = active && !dim ? 1 : 0.45
-        let img = NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
-            icon.draw(in: rect, from: .zero, operation: .sourceOver, fraction: alpha)
-            return true
-        }
-        img.accessibilityDescription = app.localizedName
-        return img
-    }
 
     static func tinted(_ symbol: NSImage, _ color: NSColor) -> NSImage {
         let img = NSImage(size: symbol.size, flipped: false) { rect in
