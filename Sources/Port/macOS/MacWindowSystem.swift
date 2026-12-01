@@ -398,7 +398,39 @@ class MacWindowSystem: WindowSystem {
 
     func setCursor(_ name: String?) { panels.setCursor(name) }
 
-    func surfaceAt(_ p: CGPoint) -> ClientID? { native.surfaceAt(p) }
+    /// The port has no scene: the window that is seen under the point, as the window server has it, is the
+    /// node. Where it names none of mango's (the port's own border or bar, or no window server), the
+    /// scene's order is spelled out: the topmost layer under the point, and in it the focus stack's first.
+    func sceneNodeAt(_ p: CGPoint) -> (surface: ClientID?, c: Client?) {
+        guard let mon = server.monitorAtPoint(p) else { return (nil, nil) }
+        let seen = native.surfaceAt(p)
+        let c = mon.isoverview ? overviewCardAt(p, on: mon) : clientAt(p, on: mon, seen: seen)
+        // on its border (a rect node) the client's own surface
+        return (seen ?? c.flatMap { $0.geom.contains(p) ? $0.windowID : nil }, c)
+    }
+
+    /// A card where it stands (a floating client's) lies over the grid.
+    private func overviewCardAt(_ p: CGPoint, on mon: Monitor) -> Client? {
+        let hits = mon.ovCards.filter { $0.value.contains(p) }.compactMap { server.clientByIdAll($0.key) }
+        return hits.first { $0.isfloating } ?? hits.first
+    }
+
+    private func clientAt(_ p: CGPoint, on mon: Monitor, seen: ClientID?) -> Client? {
+        // the scene's enabled client nodes where they stand, on any monitor; with the special tag shown
+        // only its own, as mango's dim gives none of the windows under it
+        let hits = (isSpecialActive(mon) ? server.specialClients(mon) : server.clients)
+            .filter { $0.platform.sceneNodeEnabled && server.clientGeom($0).contains(p) }
+        if let seen {
+            if let c = server.clientByWindowID(seen) {
+                if hits.contains(where: { $0 === c }) { return c }
+            } else if let top = toplevelFromWlrSurface(seen), !top.parked, VISIBLEON(top, top.mon) {
+                return top   // a popup is on its client's surface, also where it hangs out over another
+            }
+        }
+        guard let layer = hits.map({ server.clientTargetLayer($0) }).max() else { return nil }
+        let top = hits.filter { server.clientTargetLayer($0) == layer }
+        return server.focusStack.first { c in top.contains { $0 === c } } ?? top.first
+    }
 
     /// A window's owner does not change: asked for once.
     private var surfaceOwners: [ClientID: pid_t] = [:]

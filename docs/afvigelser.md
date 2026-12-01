@@ -304,13 +304,17 @@ Hvor koden står, når den ikke står som i mango.
   `ISTILED` eller special-tagget, har kernen `visibleClients`, `tiledClients` og `specialClients`
   (`common/server.swift`), og `arrangeAll` for mangos løkke over skærmene; alle mærket.
 - **Layer shell (`layer.c`):** macOS har ingen layer shell; filen har ingen macOS-del.
-- **Hvad der er under markøren:** mangos `node_at_point` går scenen igennem fra øverste lag; porten
-  har ingen scene, så `nodeAtPoint` (`manage/misc.swift`) skriver rækkefølgen ud: overview-kortene
-  (et flydende kort over gitteret), ellers det øverste lag under punktet (`client_target_layer`) og i
-  laget vinduesserverens øverste vindue, ellers fokus-stakkens første; med special-tagget fremme kun
-  dets vinduer, som mangos dæmpning ingen vinduer under sig giver. `group_bar_target_at` går samme
+- **Hvad der er under markøren:** mangos `node_at_point` spørger scenen (`mango_scene_node_at`) fra
+  øverste lag; scenen er portens, så `nodeAtPoint` (`manage/misc.swift`) er ét kald over grænsen
+  (`sceneNodeAt`), og porten svarer med det vindue, der ses: det, vinduesserveren har øverst under
+  punktet, også når et højere lag ligger skjult under det (et museklik løfter altid vinduet, se
+  ovenfor); en popup er sit vindues flade, også hvor den hænger ud over et andet. Nævner
+  vinduesserveren ingen af mangos (portens egen kant eller bjælke), er det det øverste lag under
+  punktet (`client_target_layer`) og i laget fokus-stakkens første; i overview kortene (et flydende
+  kort over gitteret); med special-tagget fremme kun dets vinduer, som mangos dæmpning ingen
+  vinduer under sig giver. `group_bar_target_at` går samme
   lag igennem, med bjælken nederst i sin klients lag. Bjælkerne svarer portens paneler for
-  (`BarButton`), og fladen giver `surfaceAt`. Lag-flader og IM-popups har macOS ikke.
+  (`BarButton`). Lag-flader og IM-popups har macOS ikke.
 - **Lag:** `client_target_layer` er i kernen 1:1, og porten bruger den, når mango giver fokus: ligger
   et synligt vindue i et højere lag over det, får vinduet fokus uden at blive løftet (`lifts`), så
   det højere lag bliver øverst. `client_sync_layer` og `client_reparent_group` (et vindue og dets

@@ -548,10 +548,7 @@ package extension MangoServer {
 
         /* Find the client under the pointer and send the event along. */
         let cursor = system.pointer
-        var c = nodeAtPoint(cursor)
-        var surface = surfaceAt(c, cursor)
-        // not in mango: node_at_point's client is its surface's toplevel; the port finds them apart
-        if let s = surface, let top = system.toplevelFromWlrSurface(s) { c = top }
+        var (surface, c) = nodeAtPoint(cursor)
 
         // not in mango: no hover on a group bar's close button (docs/afvigelser.md §4)
 
@@ -876,8 +873,8 @@ package extension MangoServer {
             }
 
             // not in mango: a press on the port's bar panels comes as `bar`, not under node_at_point
-            c = bar == nil ? nodeAtPoint(p) : nil
-            let surface = bar == nil ? surfaceAt(c, p) : nil
+            let surface: ClientID?
+            (surface, c) = bar == nil ? nodeAtPoint(p) : (nil, nil)
             if let c {
                 if c.platform.sceneNodeEnabled && VISIBLEON(c, c.mon) {
                     clientFocus(c, true)

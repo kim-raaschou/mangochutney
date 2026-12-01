@@ -583,7 +583,7 @@ package extension MangoServer {
         }
 
         let p = system.pointer
-        let c = nodeAtPoint(p)   // not in mango: no group bar under the cursor (the port's bars take their own clicks)
+        let c = nodeAtPoint(p).c   // not in mango: no group bar under the cursor (the port's bars take their own clicks)
         pointerBeginMoveResize(c, arg.ui, p.x, p.y, [])
         return 0
     }

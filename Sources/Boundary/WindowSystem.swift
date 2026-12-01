@@ -49,7 +49,8 @@ package protocol WindowSystem: AnyObject {
     func nagKill()
     func setCursorHidden(_ hidden: Bool)
     func setCursor(_ name: String?)
-    func surfaceAt(_ p: CGPoint) -> ClientID?
+    /// mango_scene_node_at over layers_wrap, the top layer first: the surface under the point and its client.
+    func sceneNodeAt(_ p: CGPoint) -> (surface: ClientID?, c: Client?)
     func raise(_ c: Client)
     func clientSetMinimized(_ c: Client, _ minimizeWindow: Bool)
     func prepare()

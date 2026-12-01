@@ -13,7 +13,7 @@ struct UserDrag {
 extension MacWindowSystem {
     func plainMouseDown(at p: CGPoint) {
         pressed = nil
-        guard let c = server.nodeAtPoint(p), !c.parked, let f = windowServerFrame(c.windowID) else { return }
+        guard let c = server.nodeAtPoint(p).c, !c.parked, let f = windowServerFrame(c.windowID) else { return }
         pressed = (c, f)
     }
 
@@ -22,7 +22,7 @@ extension MacWindowSystem {
     func popupMouseDown(at p: CGPoint) {
         popupPress = nil
         guard let id = native.surfaceAt(p), server.clientByWindowID(id) == nil,
-              let c = server.nodeAtPoint(p), native.windowOwner(id) == c.pid else { return }
+              let c = server.nodeAtPoint(p).c, native.windowOwner(id) == c.pid else { return }
         popupPress = c
     }
 

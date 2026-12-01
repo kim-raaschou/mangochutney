@@ -155,7 +155,7 @@ HYPER,F1–F12 i `~/.config/mango/config.conf` om (backup og diff af hele filen 
   `client_active` (gruppe-skiftet først), `client_set_rules` (fullscreen-backup, fake fullscreen,
   `tag_from_rule`), `handle_client_unmap` (fokus før `client_set_monitor(c, NULL)`, `iskilling`),
   `client_park`/`client_unpark`/`client_unlink`/`client_replace`, scratchpad, `client_center_geometry`,
-  `center_tiled_select`, `client_insert_tiling_order`. `manage/misc.swift` har `node_at_point`'s port.
+  `center_tiled_select`, `client_insert_tiling_order`. `manage/misc.swift` har `node_at_point` som kaldet til portens scene (`sceneNodeAt`).
   `layer.c` har ingen macOS-del. Tilbage: retningskonstanterne (`UP`…`ALLDIR`) kommer med `Arg` i
   trin 6; en flydende klients `geom` (trin 6) bestemmer `apply_window_snap`, `set_float_malposition`
   og den sidste `resize` i `handle_client_map`; `pointer_process_motion(0)` i `client_focus` og unmap

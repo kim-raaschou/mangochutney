@@ -7,7 +7,7 @@ final class SmallOptionTests: MangoTestCase {
 
     /// node_at_point walks the layers from the top: fullscreen lies over floating, floating over tiled;
     /// within a layer the topmost window.
-    func testTheTopmostLayerUnderThePointerWins() {
+    func testTheWindowSeenUnderThePointerWinsThenTheTopmostLayer() {
         let r = EngineRig()
         let fake = r.server.system as! FakeWindowSystem
         let frame = CGRect(x: 100, y: 100, width: 800, height: 600)
@@ -17,11 +17,14 @@ final class SmallOptionTests: MangoTestCase {
         r.window(900_613, frame: frame)
         let p = CGPoint(x: 300, y: 300)
         fake.surfaceOverride = 1
-        XCTAssertEqual(r.server.nodeAtPoint(p)?.windowID, 900_611, "floating over tiled; the latest focused on top")
+        XCTAssertEqual(r.server.nodeAtPoint(p).c?.windowID, 900_611, "floating over tiled; the latest focused on top")
         fake.surfaceOverride = 900_610
-        XCTAssertEqual(r.server.nodeAtPoint(p)?.windowID, 900_610, "the window server's top within the layer")
+        XCTAssertEqual(r.server.nodeAtPoint(p).c?.windowID, 900_610, "the window server's top within the layer")
+        fake.surfaceOverride = 900_613
+        XCTAssertEqual(r.server.nodeAtPoint(p).c?.windowID, 900_613, "the window that is seen, also a tiled one over a floating")
         full.isfullscreen = true
-        XCTAssertEqual(r.server.nodeAtPoint(p)?.windowID, 900_612, "fullscreen over floating")
+        fake.surfaceOverride = 1
+        XCTAssertEqual(r.server.nodeAtPoint(p).c?.windowID, 900_612, "fullscreen over floating")
     }
 
     func testAKeyHidesThePointerAndMovingShowsIt() {

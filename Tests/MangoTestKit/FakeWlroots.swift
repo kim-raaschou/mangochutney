@@ -59,7 +59,12 @@ package final class FakeWlroots: WindowSystem {
     package var stacking: [ClientID] = []
     /// The topmost shown surface under `p` (wlr_scene_node_at): the highest layer, and in it the last
     /// raised; unless the test sets one.
-    package func surfaceAt(_ p: CGPoint) -> ClientID? {
+    package func sceneNodeAt(_ p: CGPoint) -> (surface: ClientID?, c: Client?) {
+        let id = surfaceAt(p)
+        return (id, id.flatMap { server.clientByWindowID($0) })
+    }
+
+    private func surfaceAt(_ p: CGPoint) -> ClientID? {
         if let surfaceUnderPointer { return surfaceUnderPointer }
         let hits = stacking.enumerated().compactMap { i, id -> (layer: Int, i: Int, id: ClientID)? in
             guard let c = server.clientByWindowID(id), c.platform.sceneNodeEnabled,

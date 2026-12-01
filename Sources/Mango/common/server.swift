@@ -188,7 +188,7 @@ public final class MangoServer {
     }
 
     /// Not in mango: the special tag's windows as a list.
-    func specialClients(_ m: Monitor) -> [Client] {
+    package func specialClients(_ m: Monitor) -> [Client] {
         guard m.tagset[m.seltags] & TAG0_MASK != 0 else { return [] }
         return clients.filter {
             $0.mon === m && $0.tags & TAG0_MASK != 0 && !$0.isminimized
