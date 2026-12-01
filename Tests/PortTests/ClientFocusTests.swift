@@ -37,6 +37,18 @@ final class ClientFocusTests: MangoTestCase {
         XCTAssertEqual(fake(r).raised, [a.windowID], "lift comes before the early return")
     }
 
+    func testAPressOnTheClientsPopupLeavesMacOSAsItIs() {
+        let (r, a, _) = rig()
+        fake(r).fakeNative.surfaceOverride = 999
+        fake(r).fakeNative.owners[999] = a.pid
+        r.server.system.keyboardNotifyClearFocus()   // the popup has the keyboard
+        r.server.mac.popupMouseDown(at: CGPoint(x: a.geom.midX, y: a.geom.midY))
+        r.server.clientFocus(a, true)
+        r.settle()
+        XCTAssertTrue(fake(r).focused.isEmpty)
+        XCTAssertTrue(fake(r).raised.isEmpty)
+    }
+
     func testFocusedAgainPrevselIsSel() {
         let (r, a, _) = rig()
         r.server.system.keyboardNotifyClearFocus()

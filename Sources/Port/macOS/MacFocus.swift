@@ -59,9 +59,17 @@ extension MacWindowSystem {
         let raises = pendingRaises, f = pendingFocus
         pendingRaises = []
         pendingFocus = nil
-        let shown = raises.filter { server.clientByWindowID($0.windowID) === $0 && !$0.parked && !server.clientIsParked($0) }
+        let popup = popupPress
+        popupPress = nil
+        let shown = raises.filter {
+            server.clientByWindowID($0.windowID) === $0 && !$0.parked && !server.clientIsParked($0) && $0 !== popup
+        }
         for r in shown where r !== f { sendNativeRaise(r) }
         guard let c = f, Self.stillFocused(c, in: server) else { return }
+        if c === popup {
+            wlrLog(.debug, "\(c.appName): the press is on a popup of window \(c.windowID); macOS keeps its focus")
+            return
+        }
         let lift = Self.lifts(c, raise: shown.contains { $0 === c }, in: server)
         wlrLog(.debug, "\(c.appName): mango focuses window \(c.windowID)\(lift ? "" : " without lifting it")")
         sendNativeFocus(c, raise: lift)

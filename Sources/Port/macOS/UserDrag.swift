@@ -17,6 +17,15 @@ extension MacWindowSystem {
         pressed = (c, f)
     }
 
+    /// A press on a client's popup: in mango the popup is on its client's surface, so the press's focus and
+    /// raise of the client leave macOS as it is (the popup keeps the keyboard and its place).
+    func popupMouseDown(at p: CGPoint) {
+        popupPress = nil
+        guard let id = native.surfaceAt(p), server.clientByWindowID(id) == nil,
+              let c = server.nodeAtPoint(p), native.windowOwner(id) == c.pid else { return }
+        popupPress = c
+    }
+
     func followUserDrag() {
         guard let (c, start) = pressed, server.clientByWindowID(c.windowID) === c, !c.parked,
               let now = windowServerFrame(c.windowID), now != start, now != c.frame else { return }
@@ -24,6 +33,7 @@ extension MacWindowSystem {
     }
 
     func userButtonReleased(button: Int, at p: CGPoint) {
+        popupPress = nil
         guard button == 0 else { return }
         pressed = nil
         if let d = userDrag {

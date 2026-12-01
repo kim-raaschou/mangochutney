@@ -258,7 +258,8 @@ final class FakeNativeWindows: NativeWindows {
     func writer(for pid: pid_t) -> (any WindowWriter)? { writers(pid) }
     /// No window server: nothing is on the screen, and no window has an owner.
     func onScreenOrder() -> [CGWindowID] { [] }
-    func windowOwner(_ id: ClientID) -> pid_t? { nil }
+    var owners: [ClientID: pid_t] = [:]
+    func windowOwner(_ id: ClientID) -> pid_t? { owners[id] }
     func surfaceAt(_ p: CGPoint) -> ClientID? { surfaceOverride ?? windowAt(p) }
     func askFocus(_ c: Client) { focusAsked.append(c.windowID); onAskFocus(c.windowID) }
     func sendNativeFocus(_ c: Client, raise: Bool) { focused.append((c.windowID, raise)) }

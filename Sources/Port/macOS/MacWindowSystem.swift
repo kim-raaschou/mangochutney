@@ -65,6 +65,8 @@ class MacWindowSystem: WindowSystem {
     func removeFitNotification() { panels.removeFitNotification() }
     var dispatchersWarned = Set<String>()
     var pressed: (client: Client, frame: CGRect)?
+    /// The client whose popup (a window of its app mango does not manage) took the press.
+    var popupPress: Client?
     let tabBars: any BarDrawing
     let groupBars: any BarDrawing
     /// The panels the port draws (PortPanels): AppKit's in the app, the tests' own in tests.
