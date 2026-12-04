@@ -273,9 +273,9 @@ extension MacWindowSystem {
         }
         changed = parkDisabled(leave) || changed
         // A disabled scene the port could not park when it was disabled (macOS had the window in
-        // fullscreen, or an F tag was viewed) is parked at the first frame that can.
+        // fullscreen) is parked at the first frame that can.
         for c in server.clientsAll where !c.parked && (!c.mac.sceneNodeEnabled || !c.mac.sceneSurfaceEnabled)
-            && !leftToMacOS(c) && !fullscreenTagViewed(c) && !ids.contains(c.windowID) && !placing.parkWhenArrived.contains(c.windowID) {
+            && !leftToMacOS(c) && !ids.contains(c.windowID) && !placing.parkWhenArrived.contains(c.windowID) {
             park(c)
             changed = changed || c.parked
         }
@@ -585,8 +585,8 @@ extension MacWindowSystem {
 
     /// The port's disabled scene node: the window out of sight in a corner of its monitor.
     func park(_ c: Client) {
-        // Port extension: chutney_fullscreen_tag (leftToMacOS, fullscreenTagViewed)
-        guard !c.parked, !leftToMacOS(c), !fullscreenTagViewed(c), let m = monitor(of: c), let q = writer(for: c.pid) else { return }
+        // Port extension: chutney_fullscreen_tag (leftToMacOS)
+        guard !c.parked, !leftToMacOS(c), let m = monitor(of: c), let q = writer(for: c.pid) else { return }
         c.mac.placed.moving = false
         c.mac.placed.parkedOn = m.screen.displayID
         c.mac.placed.parked = true

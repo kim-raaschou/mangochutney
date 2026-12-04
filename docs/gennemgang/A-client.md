@@ -105,7 +105,7 @@ the border, mango's include it. Where only that shifts a number by `bw`, the row
 | client.c:2471 `handle_client_commit` | none (port reads frames) | platform | initial-commit rules pass = port's `mapInitial` (MacEvents.swift:32) |
 | client.c:2553 `handle_client_unmap` | MS:1227 | 1:1 | fade-out listed §3 row 69; swallow compat; tab detach n/a (§5). Ours arranges before choosing focus, mango after (`client_set_monitor(c,NULL,…)`), then focuses `client_focus_top` again: same result. `pointer_process_motion(0,…)` at the end is not called (unsure: only cursor image / pointer focus, which macOS owns) |
 | client.c:2722 `handle_client_destroy` | MS:1280 | 1:1 | `pointer_client_destroyed` not called; `confinePointerLast` holds an id, same result |
-| client.c:2758 `handle_client_request_fullscreen` | FullscreenTag.swift:105 (extension) | port listed §3 | §3 rows 76-77 |
+| client.c:2758 `handle_client_request_fullscreen` | FullscreenTag.swift:52 (extension) | port listed §3 | §3 rows 76-77 |
 | client.c:2769 `handle_client_request_maximize` | none | platform listed (compat `ignore_maximize`) | |
 | client.c:2788 `handle_client_request_minimize` | MS:1303 | 1:1 listed §3 | `client_set_minimized` is the port's (§3 row 76) |
 | client.c:2806 `handle_client_set_title` | MS:1311 | 1:1 | bar titles via `tabRefreshBars` |

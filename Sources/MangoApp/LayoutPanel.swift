@@ -314,10 +314,10 @@ struct LookView: View {
             }
             .help("chutney_fit_layout: \"Fit layout\" in this menu, also a notification (a Fit button, or no room), or by itself")
             header("Fullscreen")
-            Toggle("own tag", isOn: Binding(get: { model.config.chutneyFullscreenTag },
+            Toggle("on its tag", isOn: Binding(get: { model.config.chutneyFullscreenTag },
                                             set: { model.setOption("chutney_fullscreen_tag", $0 ? "1" : "0") }))
                 .font(.system(size: 10, design: .monospaced)).toggleStyle(.switch).controlSize(.mini)
-                .help("chutney_fullscreen_tag: a window in macOS fullscreen has its own tag F1–F12, shown as its app's icon in the menu bar, as it has its own Space")
+                .help("chutney_fullscreen_tag: a window in macOS fullscreen stays on its tag, in its own Space; without it, it is out of the layout till it is back")
             HStack {
                 Text("reduce motion").font(.system(size: 10, design: .monospaced))
                 Spacer()

@@ -77,10 +77,10 @@ Your mango config loads as it is, and `mmsg` works the same. Not everything is p
 <!-- mango-glance:start -->
 |  | In mango | Works on macOS | Not implemented yet | Cannot work on macOS |
 | --- | --- | --- | --- | --- |
-| Options | 239 | 151 | 0 | 88 |
+| Options | 258 | 173 | 2 | 83 |
 | Keywords | 18 | 14 | 0 | 4 |
-| Window-rule fields | 49 | 27 | 0 | 22 |
-| Dispatchers | 94 | 82 | 0 | 12 |
+| Window-rule fields | 50 | 28 | 0 | 22 |
+| Dispatchers | 97 | 85 | 0 | 12 |
 | Layouts | 14 | 14 | 0 | 0 |
 <!-- mango-glance:end -->
 

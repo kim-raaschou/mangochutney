@@ -117,7 +117,7 @@ final class AppKitPanels: PortPanels {
     private func card(_ c: OverviewCard) -> OverviewOverlay.Card {
         let client = mac.server.clientByWindowID(c.id)
         return .init(id: c.id, frame: c.frame, title: c.title, pid: c.pid, focused: c.focused,
-                     fullscreen: client.map { mac.nativeFullscreen($0) } ?? false, mark: mark(c.id))
+                     fullscreen: client.map { mac.nativeFullscreen($0) } ?? false)
     }
 
     func showSwitcher(panel: CGRect, tiles: [SwitcherTilePicture], look: SwitcherLook, scale: CGFloat) {
@@ -136,12 +136,7 @@ final class AppKitPanels: PortPanels {
     }
 
     private func tile(_ t: SwitcherTilePicture) -> SwitcherPanel.Tile {
-        .init(id: t.id, frame: t.frame, size: t.size, pid: t.pid, highlighted: t.highlighted, mark: mark(t.id))
-    }
-
-    /// Port extension: chutney_fullscreen_tag. A window's F tag, on its card.
-    private func mark(_ id: ClientID) -> String? {
-        mac.server.clientByWindowID(id).flatMap { FullscreenTag.mark(mac.server, $0) }
+        .init(id: t.id, frame: t.frame, size: t.size, pid: t.pid, highlighted: t.highlighted)
     }
 
     func barDecoration(_ m: Monitor, _ data: DecorateDrawData, _ width: CGFloat, _ height: CGFloat) -> MangoBarDecoration? {

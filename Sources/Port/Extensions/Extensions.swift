@@ -22,12 +22,6 @@ extension MangoServer {
             FitLayout.fit(server)
             return nil
         }
-        portHooks.extraDispatchers["chutney_view_fullscreen"] = { server, d in
-            FullscreenTag.viewDispatch(server, d.args.first ?? "")
-        }
-        portHooks.extraDispatchers["chutney_toggle_fullscreen"] = { server, d in
-            FullscreenTag.toggleDispatch(server, d.args.first ?? "")
-        }
         portHooks.extraDispatchers["chutney_layout_switcher"] = { server, _ in
             LayoutPalette.shared.toggle(server)
             return nil
@@ -38,7 +32,7 @@ extension MangoServer {
         let tabDrag = MonocleTabDrag(self)   // chutney_monocle_tab_drag
         (system as? MacWindowSystem)?.barDragHooks = (pressed: { tabDrag.pressed($0, at: $1) }, dragged: { tabDrag.dragged(to: $0) })
         portHooks.windowLeaving = { server, c, group, focus, order in
-            FullscreenTag.unmapped(server, c)   // before the memory, which keeps its own tags
+            FullscreenTag.unmapped(server, c)   // before the memory, which does not keep it in fullscreen
             memory(server)?.leaving(server, c, group: group, groupFocus: focus, order: order)
         }
         portHooks.ipcGets["get binds"] = { server in ShortcutFormatter.bindsReply(server.shortcutRows) }

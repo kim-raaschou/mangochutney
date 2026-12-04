@@ -182,7 +182,6 @@ class MacWindowSystem: WindowSystem {
 
     func showOverview(_ cards: [OverviewCard], on m: Monitor, look: OverviewLook) {
         showOverviewPanel(cards, on: m, look: look)
-        fullscreenHooks.overviewShown(m)   // Port extension: chutney_fullscreen_tag
     }
 
     func showOverviewPanel(_ cards: [OverviewCard], on m: Monitor, look: OverviewLook) {

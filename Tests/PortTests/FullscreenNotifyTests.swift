@@ -6,8 +6,6 @@ import XCTest
 /// by macOS's own fullscreen, and macOS's fullscreen is mango's.
 @MainActor
 final class FullscreenNotifyTests: MangoTestCase {
-    let f1: UInt32 = 1 << 9
-
     func rig(on: Bool = true) -> EngineRig {
         let r = EngineRig()
         r.server.config.chutneyFullscreenTag = on
@@ -61,18 +59,19 @@ final class FullscreenNotifyTests: MangoTestCase {
         XCTAssertEqual(tiled(r), [1, 3], "the tag closes up at once")
     }
 
-    func testMacOSsAnswerPutsItOnItsFTagWithNoSecondWrite() {
+    func testMacOSsAnswerIsNotASecondWrite() {
         let r = rig()
         run(r, "togglefullscreen", 2)
         macOS(r, 2, true)
         let c = r.server.clientByWindowID(2)!
-        XCTAssertEqual(c.tags, f1)
-        XCTAssertEqual(viewed(r), f1)
+        XCTAssertEqual(c.tags, 1)
+        XCTAssertEqual(viewed(r), 1)
         XCTAssertTrue(c.isfullscreen)
+        XCTAssertTrue(r.server.mac.nativeFullscreen(c))
         XCTAssertEqual(writes(r), ["2:true"])
     }
 
-    func testTogglefullscreenOnItsFTagTakesItBack() {
+    func testTogglefullscreenInFullscreenTakesItBack() {
         let r = rig()
         let tile = r.server.clientByWindowID(2)!.geom
         run(r, "togglefullscreen", 2)
@@ -80,9 +79,8 @@ final class FullscreenNotifyTests: MangoTestCase {
         run(r, "togglefullscreen", 2)
         XCTAssertEqual(writes(r), ["2:true", "2:false"])
         let c = r.server.clientByWindowID(2)!
-        XCTAssertEqual(c.tags, f1, "on its F tag until macOS has it out")
+        XCTAssertTrue(r.server.mac.nativeFullscreen(c), "macOS places it until it has it out")
         macOS(r, 2, false)
-        XCTAssertEqual(c.tags, 1)
         XCTAssertFalse(c.isfullscreen)
         XCTAssertEqual(tiled(r), [1, 2, 3])
         XCTAssertEqual(c.geom, tile)
@@ -130,14 +128,23 @@ final class FullscreenNotifyTests: MangoTestCase {
         XCTAssertEqual(r.app.frames[2], r.monitor.screen.frame, "it fills the monitor in mango")
     }
 
-    func testANewWindowDoesNotTakeItOutOfFullscreen() {
+    /// As in mango, where a new tiled window on its tag takes a client out of fullscreen.
+    func testANewWindowOnItsTagTakesItOutOfMacOSFullscreen() {
         let r = rig()
         macOS(r, 2, true)
         discover(r, 9)
+        XCTAssertEqual(writes(r), ["2:false"])
+        XCTAssertFalse(r.server.clientByWindowID(2)!.isfullscreen)
+    }
+
+    func testANewWindowOnAnotherTagLeavesItInFullscreen() {
+        let r = rig()
+        _ = r.server.dispatch(Dispatch(name: "tagsilent", args: ["3"]), target: r.server.clientByWindowID(2)!)
+        macOS(r, 2, true)
+        _ = r.server.dispatch(Dispatch(name: "view", args: ["1"]))
+        discover(r, 9)
         XCTAssertEqual(writes(r), [])
         XCTAssertTrue(r.server.clientByWindowID(2)!.isfullscreen)
-        XCTAssertEqual(r.server.clientByWindowID(9)?.tags, 1)
-        XCTAssertEqual(viewed(r), 1, "mango views its tag")
     }
 
     func testTheSameFullscreenAgainIsNotWritten() {
@@ -161,14 +168,6 @@ final class FullscreenNotifyTests: MangoTestCase {
         let r = rig()
         run(r, "togglefakefullscreen", 2)
         XCTAssertEqual(writes(r), [])
-    }
-
-    func testWithNoFreeFTagItIsMangosFullscreenOnly() {
-        let r = rig()
-        r.server.clientByWindowID(1)!.tags = 1 | FullscreenTag.mask(r.server.config)
-        _ = r.server.dispatch(Dispatch(name: "togglefullscreen"), target: r.server.clientByWindowID(2))
-        XCTAssertEqual(writes(r), [])
-        XCTAssertTrue(r.server.clientByWindowID(2)!.isfullscreen)
     }
 
     func testClosedInFullscreenItIsNotRememberedFullscreen() {
@@ -234,7 +233,7 @@ final class FullscreenNotifyTests: MangoTestCase {
         run(r, "togglefullscreen", 2)
         macOS(r, 2, true)
         let c = r.server.clientByWindowID(2)!
-        XCTAssertEqual(c.tags, f1)
+        XCTAssertTrue(r.server.mac.nativeFullscreen(c))
         XCTAssertTrue(c.isfullscreen, "mango has it as macOS does")
     }
 

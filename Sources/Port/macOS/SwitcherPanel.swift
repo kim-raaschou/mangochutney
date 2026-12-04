@@ -9,7 +9,6 @@ final class SwitcherPanel {
         var size: CGSize
         var pid: pid_t
         var highlighted: Bool
-        var mark: String?
     }
 
     struct Style {
@@ -104,9 +103,6 @@ final class SwitcherPanel {
         let side = min(64, l.bounds.width * 0.4, l.bounds.height * 0.4)
         icon.frame = CGRect(x: l.bounds.midX - side / 2, y: l.bounds.midY - side / 2, width: side, height: side)
         l.addSublayer(icon)
-        let mark = CardMark.layer()
-        CardMark.set(mark, t.mark, in: l.bounds)
-        l.addSublayer(mark)
         layers[t.id] = l
         return l
     }

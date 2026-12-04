@@ -15,8 +15,6 @@ struct HotkeysContext: Equatable {
     var overview = false
     var gaps = true
     var appSteps: [String: HotkeysAppStep] = [:]
-    /// chutney_fullscreen_tag: the F tags with a window, each its app's name.
-    var fullscreenApps: [Int: String] = [:]
 }
 
 struct HotkeysAppStep: Equatable {
@@ -437,12 +435,6 @@ final class HotkeysModel: ObservableObject {
              "exchange_client", "zoom", "movewin", "resizewin", "smartmovewin", "smartresizewin", "centerwin",
              "tag_special_tag", "focusid":
             return (nil, c.hasFocused)
-        case "chutney_view_fullscreen":
-            let app = Int(a0).flatMap { c.fullscreenApps[$0] }
-            return (app, app != nil)
-        case "chutney_toggle_fullscreen":
-            let app = Int(a0).flatMap { c.fullscreenApps[$0] }
-            return (app, app != nil || c.hasFocused)
         case "setlayout": return (a0 == c.layout ? "●" : nil, true)
         case "scroller_stack", "set_proportion", "switch_proportion_preset":
             return (nil, c.hasFocused && scrollerLayouts.contains(c.layout))
@@ -533,7 +525,7 @@ final class HotkeysModel: ObservableObject {
              "centerwin", "scroller_stack", "tagmon", "tagcrossmon": return "Move & swap"
         case "view", "toggleview", "tag", "tagsilent", "toggletag", "viewtoleft", "viewtoright", "viewtoleft_have_client",
              "viewtoright_have_client", "viewprev_have_client", "viewnext_have_client", "tagtoleft", "tagtoright",
-             "toggle_special_tag", "tag_special_tag", "comboview", "chutney_view_fullscreen", "chutney_toggle_fullscreen": return "Tags"
+             "toggle_special_tag", "tag_special_tag", "comboview": return "Tags"
         case "switch_layout", "setlayout", "incnmaster", "setmfact", "incgaps", "togglegaps", "switch_proportion_preset",
              "set_proportion", "dwindle_toggle_split_direction", "chutney_fit_layout": return "Layout"
         case "togglefloating", "toggle_all_floating", "togglefullscreen", "togglefakefullscreen", "togglemaximizescreen",

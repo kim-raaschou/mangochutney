@@ -11,15 +11,15 @@ extension MacWindowSystem: AppWatcherDelegate {
         if w.isminimized { reasons.insert(.minimized) }
         if w.isfullscreen { reasons.insert(.fullscreen) }
         if w.isAppHidden { reasons.insert(.hidden) }
-        // Port extension: chutney_fullscreen_tag. In fullscreen it is mapped onto its F tag; with another
+        // Port extension: chutney_fullscreen_tag. In fullscreen it is mapped as mango's; with another
         // reason, when it is back from that.
-        let onFTag = reasons.contains(.fullscreen) && fullscreenHooks.takesWindows
-        if onFTag { reasons.remove(.fullscreen) }
+        let taken = reasons.contains(.fullscreen) && fullscreenHooks.takesWindows
+        if taken { reasons.remove(.fullscreen) }
         if !reasons.isEmpty {
             foundAway(c, reasons)
             return
         }
-        fullscreenHooks.mapInFullscreen(c, onFTag) {
+        fullscreenHooks.mapInFullscreen(c, taken) {
             let initial = w.isInitial || !server.started
             if let d = memory.back(c) {
                 mapBack(c, d, initial: initial)

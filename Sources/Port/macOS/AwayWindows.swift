@@ -34,16 +34,16 @@ extension MacWindowSystem {
         cameBack(c, at: windowServerFrame(c.windowID))
         let d = memory.back(c)
         memory.departed.away.remove(id)
-        // Port extension: chutney_fullscreen_tag. Back from another reason still in fullscreen: onto its F tag.
-        let onFTag = reason != .fullscreen && fullscreenHooks.takesWindows && fullscreenNow(c) == true
-        fullscreenHooks.mapInFullscreen(c, onFTag) {
+        // Port extension: chutney_fullscreen_tag. Back from another reason still in fullscreen: mango's.
+        let taken = reason != .fullscreen && fullscreenHooks.takesWindows && fullscreenNow(c) == true
+        fullscreenHooks.mapInFullscreen(c, taken) {
             if let d {
                 mapBack(c, d, initial: false)
             } else {
                 server.handleClientMap(c)
             }
         }
-        if onFTag { return }
+        if taken { return }
         wlrLog(.info, "\(c.appName): window \(c.windowID) is back from \(reason)")
         if focus { windowFocused(id: id) }
     }

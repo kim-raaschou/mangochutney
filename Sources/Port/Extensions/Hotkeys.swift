@@ -168,7 +168,6 @@ public final class HotkeysPalette {
         c.minimizedCount = server.clients.filter(\.isminimized).count
         c.overview = server.selectedMonitor?.isoverview ?? false
         c.gaps = server.enableGaps
-        c.fullscreenApps = FullscreenTag.apps(server)
         for r in server.shortcutRows where r.dispatch == "chutney_launch_or_focus" {
             guard let app = r.args.first?.lowercased(), c.appSteps[app] == nil else { continue }
             let windows = server.appWindowsInGridOrder(app).map(\.windowID)
