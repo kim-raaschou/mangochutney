@@ -38,6 +38,12 @@ final class PlacedWindow {
     fileprivate var deferredRetryPending = false
     /// The late read of the window's last write (verifyFrame), replaced by a newer write's.
     fileprivate var verifyTimer: PortTimer?
+
+    /// Shown again: no longer parked, and it may be parked again as often as before.
+    fileprivate func unpark() {
+        parked = false
+        parkRetries = 0
+    }
 }
 
 /// What the next frame writes and parks, and the windows leaving that wait for those coming back.
@@ -66,8 +72,7 @@ extension MacWindowSystem {
 
     /// macOS shows the window again (it put it back after fullscreen): it is no longer parked.
     func shownByMacOS(_ c: Client) {
-        c.mac.placed.parked = false
-        c.mac.placed.parkRetries = 0
+        c.mac.placed.unpark()
     }
 
     /// What the port knew of the window's place: the size its app kept it at and the writes it was
@@ -82,13 +87,13 @@ extension MacWindowSystem {
     /// The window went out of the layout (minimized, in macOS fullscreen, its app hidden): not parked, and
     /// what the port knew of its place forgotten.
     func wentAway(_ c: Client) {
-        c.mac.placed.parked = false
+        c.mac.placed.unpark()
         forgetPlacement(c)
     }
 
     /// The window is back in the layout, where the window server shows it (`real`; nil: not known).
     func cameBack(_ c: Client, at real: CGRect?) {
-        c.mac.placed.parked = false
+        c.mac.placed.unpark()
         forgetPlacement(c)
         if let real { c.mac.placed.frame = real }
     }
@@ -97,8 +102,7 @@ extension MacWindowSystem {
     func reacquired(_ c: Client, at frame: CGRect) {
         c.mac.placed.frame = frame
         let p = c.mac.placed
-        p.parked = false
-        p.parkRetries = 0
+        c.mac.placed.unpark()
         if p.offEdge { hideEdgePlate(c.windowID); p.offEdge = false }
     }
 
@@ -203,7 +207,7 @@ extension MacWindowSystem {
     /// A parked window given the size of mango's box without the border, still parked; it is shown live in
     /// the scene while the scene is up.
     func sizeParked(_ c: Client) {
-        guard c.parked, !c.mac.sceneNodeEnabled || !c.mac.sceneSurfaceEnabled, let m = monitor(of: c),
+        guard c.parked, !c.mac.sceneEnabled, let m = monitor(of: c),
               let q = writer(for: c.pid) else { return }
         let size = CGSize(width: (c.geom.width - 2 * c.bw).rounded(), height: (c.geom.height - 2 * c.bw).rounded())
         guard size.width > 0, size.height > 0, size != c.mac.placed.parkedSize,
@@ -227,14 +231,13 @@ extension MacWindowSystem {
     func showOrPark(_ c: Client) {
         let p = c.mac.placed
         if p.offEdge { hideEdgePlate(c.windowID) }
-        if !c.mac.sceneNodeEnabled || !c.mac.sceneSurfaceEnabled {
+        if !c.mac.sceneEnabled {
             placing.parkAtCommit.insert(c.windowID)
             if let m = monitor(of: c) { frameClock.schedule(m) }
         } else {
             placing.parkAtCommit.remove(c.windowID)
             if c.parked {
-                c.mac.placed.parked = false
-                p.parkRetries = 0
+                c.mac.placed.unpark()
                 p.offEdge = false
                 p.comingBack = true
             }
@@ -274,17 +277,16 @@ extension MacWindowSystem {
         changed = parkDisabled(leave) || changed
         // A disabled scene the port could not park when it was disabled (macOS had the window in
         // fullscreen) is parked at the first frame that can.
-        for c in server.clientsAll where !c.parked && (!c.mac.sceneNodeEnabled || !c.mac.sceneSurfaceEnabled)
+        for c in server.clientsAll where !c.parked && !c.mac.sceneEnabled
             && !leftToMacOS(c) && !ids.contains(c.windowID) && !placing.parkWhenArrived.contains(c.windowID) {
             park(c)
             changed = changed || c.parked
         }
         // A disabled scene goes with its client to another monitor: a window parked in another
         // monitor's corner is parked in its own.
-        for c in server.clientsAll where c.parked && (!c.mac.sceneNodeEnabled || !c.mac.sceneSurfaceEnabled) {
+        for c in server.clientsAll where c.parked && !c.mac.sceneEnabled {
             guard let m = monitor(of: c), c.mac.placed.parkedOn != m.screen.displayID else { continue }
-            c.mac.placed.parked = false
-            c.mac.placed.parkRetries = 0
+            c.mac.placed.unpark()
             park(c)
             changed = true
         }
@@ -296,7 +298,7 @@ extension MacWindowSystem {
     func parkDisabled(_ ids: Set<ClientID>) -> Bool {
         var changed = false
         for id in ids {
-            guard let c = server.clientByWindowID(id), !c.mac.sceneNodeEnabled || !c.mac.sceneSurfaceEnabled else { continue }
+            guard let c = server.clientByWindowID(id), !c.mac.sceneEnabled else { continue }
             let parked = c.parked
             park(c)
             changed = changed || c.parked != parked
@@ -307,7 +309,7 @@ extension MacWindowSystem {
     /// Whether a window shown again is not yet where it was written: its app has not answered.
     func stillArriving() -> Bool {
         placing.arriving = placing.arriving.filter { id, serial in
-            guard let c = server.clientByWindowID(id), c.mac.sceneNodeEnabled, c.mac.sceneSurfaceEnabled, !c.parked else { return false }
+            guard let c = server.clientByWindowID(id), c.mac.sceneEnabled, !c.parked else { return false }
             return c.mac.placed.confirmedSerial < serial
         }
         return !placing.arriving.isEmpty
@@ -373,7 +375,7 @@ extension MacWindowSystem {
         p.comingBack = false
         var held = false
         defer { if comingBack && !held { server.updateBorders() } }
-        guard c.mac.sceneNodeEnabled, c.mac.sceneSurfaceEnabled else { return }
+        guard c.mac.sceneEnabled else { return }
         guard !leftToMacOS(c) else { return }   // Port extension: chutney_fullscreen_tag (leftToMacOS)
         if reachesAnotherMonitor(c, box) {
             if !c.parked { park(c); p.offEdge = true }
@@ -384,8 +386,7 @@ extension MacWindowSystem {
             guard p.offEdge else { return }
             p.offEdge = false
             hideEdgePlate(c.windowID)
-            c.mac.placed.parked = false
-            p.parkRetries = 0
+            c.mac.placed.unpark()
         }
         p.parkedSize = nil
         guard let q = writer(for: c.pid) else { return }
@@ -606,8 +607,7 @@ extension MacWindowSystem {
     func parkAgainAfterScreensChanged() {
         for c in server.clientsAll where c.parked {
             guard let m = monitor(of: c), c.frame.origin != parkedOrigin(c, on: m) else { continue }
-            c.mac.placed.parked = false
-            c.mac.placed.parkRetries = 0
+            c.mac.placed.unpark()
             park(c)
         }
     }

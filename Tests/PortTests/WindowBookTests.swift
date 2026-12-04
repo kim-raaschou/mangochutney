@@ -93,7 +93,7 @@ final class WindowBookTests: MangoTestCase {
         XCTAssertNil(book.windows[1])
     }
 
-    func testARejectedWindowIsRecheckedFiveTimesByRescansAndAlwaysWhenNotified() {
+    func testARejectedWindowIsRecheckedFiveTimesByRescansFiveByNotificationsAndAlwaysWhenNamed() {
         var book = Book()
         popups = [7]
         _ = book.refresh(listed: list(7), recheck: false, notified: false, answers: answers)
@@ -102,10 +102,12 @@ final class WindowBookTests: MangoTestCase {
         XCTAssertEqual(classified.count, 1, "without recheck: left alone")
         for _ in 0..<8 { _ = book.refresh(listed: list(7), recheck: true, notified: false, answers: answers) }
         XCTAssertEqual(classified.count, 1 + Book.maxRechecks, "a rescan's budget")
-        _ = book.refresh(listed: list(7), recheck: true, notified: true, answers: answers)
-        XCTAssertEqual(classified.count, 2 + Book.maxRechecks, "the app's own notification always rechecks")
+        for _ in 0..<8 { _ = book.refresh(listed: list(7), recheck: true, notified: true, named: 9, answers: answers) }
+        XCTAssertEqual(classified.count, 1 + 2 * Book.maxRechecks, "a notification about another window: its own budget")
+        _ = book.refresh(listed: list(7), recheck: true, notified: true, named: 7, answers: answers)
+        XCTAssertEqual(classified.count, 2 + 2 * Book.maxRechecks, "the notification names it: always asked")
         popups = []
-        _ = book.refresh(listed: list(7), recheck: true, notified: true, answers: answers)
+        _ = book.refresh(listed: list(7), recheck: true, notified: true, named: 7, answers: answers)
         XCTAssertNotNil(book.windows[7], "built by now: found")
         XCTAssertNil(book.rejected[7])
     }

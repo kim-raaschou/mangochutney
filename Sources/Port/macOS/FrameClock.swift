@@ -62,12 +62,10 @@ final class FrameClock {
         let due = scheduled
         scheduled.removeAll()
         let start = CACurrentMediaTime()
-        let before = MainActivity.begin("a frame")
         for m in server.monitors where due.contains(m.screen.displayID) {
             server.handleOutputFrame(m)
         }
         commit?()
-        MainActivity.end(before)
         let ms = (CACurrentMediaTime() - start) * 1000
         if ms > 50 { wlrLog(.info, String(format: "slow on the main thread: a frame took %.0f ms", ms)) }
         guard scheduled.isEmpty else { return }

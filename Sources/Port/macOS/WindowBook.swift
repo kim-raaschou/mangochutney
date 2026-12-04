@@ -4,7 +4,13 @@ import Mango
 struct WindowBook<Element, Discovered> {
     var windows: [CGWindowID: Element] = [:]
     var orphans: [CGWindowID: Element] = [:]
-    var rejected: [CGWindowID: Int] = [:]
+    /// A window that is not one to manage, and how often it was asked again: by a rescan, and by a
+    /// notification of the app's that named another window.
+    struct Rejected {
+        var rescans = 0
+        var notified = 0
+    }
+    var rejected: [CGWindowID: Rejected] = [:]
     static var maxRechecks: Int { 5 }
     var unsubscribed: Set<CGWindowID> = []
 
@@ -28,8 +34,9 @@ struct WindowBook<Element, Discovered> {
         case notOnScreen
     }
 
+    /// `named`: the window the app's notification is about, asked again however often it was rejected.
     mutating func refresh(listed: [(CGWindowID, Element)], recheck: Bool, notified: Bool,
-                          answers a: Answers) -> Outcome {
+                          named: CGWindowID? = nil, answers a: Answers) -> Outcome {
         var out = Outcome()
         var seen: Set<CGWindowID> = []
         for (id, el) in listed {
@@ -45,12 +52,17 @@ struct WindowBook<Element, Discovered> {
                 out.reacquired.append((id, el))
                 continue
             }
-            if let tries = rejected[id] {
-                guard notified || (recheck && tries < Self.maxRechecks) else { continue }
-                if !notified { rejected[id] = tries + 1 }
+            if let tries = rejected[id], id != named {
+                if notified {
+                    guard tries.notified < Self.maxRechecks else { continue }
+                    rejected[id]?.notified += 1
+                } else {
+                    guard recheck, tries.rescans < Self.maxRechecks else { continue }
+                    rejected[id]?.rescans += 1
+                }
             }
             guard let d = a.classify(el, id) else {
-                if rejected[id] == nil { rejected[id] = 0 }
+                if rejected[id] == nil { rejected[id] = Rejected() }
                 continue
             }
             rejected.removeValue(forKey: id)

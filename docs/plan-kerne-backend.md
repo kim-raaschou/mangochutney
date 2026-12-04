@@ -67,8 +67,7 @@ Porten kalder mangos handlere, som wlroots gør: `handleClientMap`, `handleClien
   `EventTap`), tastnavne (`KeySyms`, `KeyNames`), gestures (`Gestures`, `SwipeTracker`).
 - **Tegning:** kanter, faner, overview, skifter, jump-mærker, drop-område, nag (`Borders`,
   `TabBars`, `OverviewOverlay`, `SwitcherPanel`, …).
-- **System:** skærme, config-overvågning, IPC's event loop (`MainEventLoop`), tilladelser,
-  hovedtrådens vagt (`MainThreadWatchdog`, kun med `-d`).
+- **System:** skærme, config-overvågning, IPC's event loop (`MainEventLoop`), tilladelser.
 - **Tabeller:** `MangoCompat` (hvad macOS ikke kan, til `mango -p` og docs).
 
 **Udvidelserne (`Port/Extensions`)**, slået fra uden deres nøgle: `chutney_launch_or_focus`,

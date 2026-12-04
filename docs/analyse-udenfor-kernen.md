@@ -104,7 +104,6 @@ Rækkefølgen er de hele filer først, fordi de er mekaniske at flytte. Mærkern
 | Små nøgler: tab-genveje | ~70 | Behold. Den er slået fra uden sin nøgle. Fjernet 2026-11-09, fordi de rørte kernen eller var ubrugte: `physical_pixels` (10 af kernens linjer), `floating_color`, `border_unfocused`, `ignore_apps`, `hyper_tap` og `set_proportion_all`. |
 | `mango -p`, `--list-ignored`, MangoCompat | ~470 | Behold. Regel 1 kræver listen. |
 | `mmsg`s service, logs, reload og binds (porten; mangos mmsg er kernen) | ~410 | Behold. |
-| MainThreadWatchdog, ThreadStacks | ~310 | Behold. Den kører kun med `-d`, og dens timer er nævnt. Den læser main-trådens stak, mens den står stille. |
 
 ### Kald til vinduesserveren: ét sted pr. slags, og hvilken tråd
 
@@ -118,8 +117,7 @@ kalder i 12 sekunder). Tallet er main-trådens længste stop; uden kald er det 6
 | Videresendte taster (`CGEventPostToPid`) | `KeyForward` | tastetråden | 52 ms: låser ikke |
 
 Markør og taster bliver på tastetråden, så de virker, mens main-tråden er optaget. Skærmbillederne
-(ScreenCaptureKit) er ikke målt. Et nyt kald til vinduesserveren måles, før dets tråd vælges; med `-d`
-skriver `MainThreadWatchdog` hvert stop over 300 ms i loggen med stakken.
+(ScreenCaptureKit) er ikke målt. Et nyt kald til vinduesserveren måles, før dets tråd vælges.
 
 ## 3. Forenklinger, begge reviewere står bag
 

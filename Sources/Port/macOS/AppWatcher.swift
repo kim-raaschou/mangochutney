@@ -192,7 +192,7 @@ public final class AppWorker: @unchecked Sendable {
         }
     }
 
-    private func runRefresh(recheck: Bool, notified: Bool = false, fullscreen: Bool = false) {
+    private func runRefresh(recheck: Bool, notified: Bool = false, named: CGWindowID? = nil, fullscreen: Bool = false) {
         let isInitialScan = initial && !scannedOnce
         scannedOnce = true
         subscribeApp()
@@ -226,7 +226,7 @@ public final class AppWorker: @unchecked Sendable {
         subscribeApp()   // again, now that it answers
         var listed = ((value as? [AXUIElement]) ?? []).compactMap { el in el.windowID.map { ($0, el) } }
         if isInitialScan || fullscreen || notified { listed += onOtherSpaces(besides: listed.map(\.0)) }
-        let out = book.refresh(listed: listed, recheck: recheck, notified: notified, answers: .init(
+        let out = book.refresh(listed: listed, recheck: recheck, notified: notified, named: named, answers: .init(
             subscribe: { [self] in subscribeWindow($0) },
             unsubscribe: { [self] in unsubscribeWindow($0) },
             isInvalid: { $0.attributeResult(kAXRoleAttribute).0 == .invalidUIElement },
@@ -370,12 +370,12 @@ public final class AppWorker: @unchecked Sendable {
         case kAXWindowCreatedNotification:
             let id = element.windowID
             wlrLog(.debug, "\(name): AXWindowCreated \(id.map(String.init) ?? "(no window id yet)")")
-            runRefresh(recheck: true, notified: true)
+            runRefresh(recheck: true, notified: true, named: id)
             if let id, book.windows[id] == nil, book.rejected[id] == nil {
                 wlrLog(.debug, "\(name): created window \(id) is not in the app's window list yet")
             }
         case kAXMainWindowChangedNotification, kAXApplicationActivatedNotification, kAXFocusedWindowChangedNotification:
-            runRefresh(recheck: true, notified: true)
+            runRefresh(recheck: true, notified: true, named: element.windowID ?? ax.focusedWindow?.windowID)
             reportFocus()
         case kAXUIElementDestroyedNotification:
             if let id = windowID(of: element, orphans: true) {
@@ -572,9 +572,7 @@ public final class AppWatcher {
     private func receive(_ e: AppEvent, pid: pid_t) {
         guard apps[pid] != nil else { return }
         let start = CACurrentMediaTime()
-        let before = MainActivity.begin("\(Self.kind(e)) from \(apps[pid]?.name ?? "\(pid)")")
         defer {
-            MainActivity.end(before)
             let ms = (CACurrentMediaTime() - start) * 1000
             if ms > 50 { wlrLog(.info, String(format: "slow on the main thread: %@ from %@ took %.0f ms", Self.kind(e), apps[pid]?.name ?? "\(pid)", ms)) }
         }

@@ -12,6 +12,8 @@ final class MacWindow: PlatformWindow {
     /// wlroots' c->scene->node.enabled and c->scene_surface->node.enabled.
     var sceneNodeEnabled = true
     var sceneSurfaceEnabled = true
+    /// Both enabled: the window is shown; otherwise it is parked.
+    var sceneEnabled: Bool { sceneNodeEnabled && sceneSurfaceEnabled }
     /// Where mango's scene node stands (the box with the border), and the window's box the port writes.
     var nodePosition: CGPoint
     var box: CGRect

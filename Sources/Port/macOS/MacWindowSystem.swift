@@ -117,7 +117,6 @@ class MacWindowSystem: WindowSystem {
     }
 
     func hideEdgePlate(_ id: ClientID) { panels.hideEdgePlate(id) }
-    let watchdog = MainThreadWatchdog()
     let missionControl = MissionControl()
 
     func writer(for pid: pid_t) -> (any WindowWriter)? {
@@ -280,7 +279,6 @@ class MacWindowSystem: WindowSystem {
         watcher.start()
         missionControl.onExit = { [weak server] in server?.arrangeAll(false) }
         missionControl.start()
-        if wlrLogGetVerbosity() == .debug { watchdog.start() }
         wlrLog(.info, "scanning \(watcher.apps.count) app(s)")
     }
 
