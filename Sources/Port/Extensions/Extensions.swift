@@ -22,6 +22,9 @@ extension MangoServer {
             FitLayout.fit(server)
             return nil
         }
+        portHooks.extraDispatchers["chutney_toggle_fullscreen_tag"] = { server, _ in
+            FullscreenTag.toggleTag(server)
+        }
         portHooks.extraDispatchers["chutney_layout_switcher"] = { server, _ in
             LayoutPalette.shared.toggle(server)
             return nil

@@ -527,7 +527,8 @@ final class HotkeysModel: ObservableObject {
              "viewtoright_have_client", "viewprev_have_client", "viewnext_have_client", "tagtoleft", "tagtoright",
              "toggle_special_tag", "tag_special_tag", "comboview": return "Tags"
         case "switch_layout", "setlayout", "incnmaster", "setmfact", "incgaps", "togglegaps", "switch_proportion_preset",
-             "set_proportion", "dwindle_toggle_split_direction", "chutney_fit_layout": return "Layout"
+             "set_proportion", "dwindle_toggle_split_direction", "chutney_fit_layout",
+             "chutney_toggle_fullscreen_tag": return "Layout"
         case "togglefloating", "toggle_all_floating", "togglefullscreen", "togglefakefullscreen", "togglemaximizescreen",
              "toggleglobal", "toggleoverlay", "killclient", "minimized", "restore_minimized", "toggle_scratchpad",
              "toggle_named_scratchpad": return "Window"

@@ -276,6 +276,7 @@ Hyper A, then S: Safari. An app's bundle id: `osascript -e 'id of app "Safari"'`
 | `chutney_restart` | - | mango's `quit`, with hidden windows left hidden: the next mango restores them (`make install` and `mmsg service restart` use it). |
 | `chutney_keybindings` | - | The keybindings palette. |
 | `chutney_layout_switcher` | - | The layout switcher. |
+| `chutney_toggle_fullscreen_tag` | - | On the viewed tag the focused window is in macOS fullscreen, in its own Space: the tag is set to `monocle`, which keeps several windows in fullscreen (`monocle_tab_mode=1`), the focused window goes in, and each other window goes in as the focus comes to it, a new one too. A window taken out while focused stays out. Again: those in go out, the focused one last so that it keeps the focus, and the tag has the layout it had; so does setting another layout. Needs `chutney_fullscreen_tag=1`. |
 | `chutney_fit_layout` | - | Fits the selected monitor's layout to the windows larger than their tiles, where it can (`chutney_fit_layout` below). |
 
 ## Configuration

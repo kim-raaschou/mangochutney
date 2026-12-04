@@ -97,4 +97,5 @@ Unset, mango behaves as mango does. In mango itself each is an unknown keyword, 
 | `chutney_launch_or_focus` (dispatcher) | one key per app: start it, or go to its window |
 | `chutney_layout_switcher` (dispatcher) | the layout switcher: circle_layout's layouts (or all 14) as icons, move with the keys, Return sets one |
 | `chutney_restart` (dispatcher) | quit, with hidden windows left hidden for the next mango (make install, mmsg service restart) |
+| `chutney_toggle_fullscreen_tag` (dispatcher) | on the viewed tag the focused window is in macOS fullscreen, each as the focus comes to it, in monocle (chutney_fullscreen_tag, monocle_tab_mode); again, all out and the tag's layout as it was |
 <!-- mango-compat:end -->

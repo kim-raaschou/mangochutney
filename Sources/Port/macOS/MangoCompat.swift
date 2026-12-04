@@ -132,6 +132,7 @@ public enum MangoCompat {
         "chutney_restart": "quit, with hidden windows left hidden for the next mango (make install, mmsg service restart)",
         "chutney_keybindings": "the keybindings palette: search the bindings, move with the keys, Return runs one",
         "chutney_fit_layout": "fit the selected monitor's layout to the windows larger than their tiles, with mango's resizewin, where the layout has room",
+        "chutney_toggle_fullscreen_tag": "on the viewed tag the focused window is in macOS fullscreen, each as the focus comes to it, in monocle (chutney_fullscreen_tag, monocle_tab_mode); again, all out and the tag's layout as it was",
         "chutney_layout_switcher": "the layout switcher: circle_layout's layouts (or all 14) as icons, move with the keys, Return sets one",
     ]
 

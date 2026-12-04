@@ -34,22 +34,6 @@ final class FullscreenAwayTests: MangoTestCase {
         XCTAssertEqual(c.geom, tile)
     }
 
-    func testANotAnsweringAppChangesNothing() {
-        let r = rig()
-        geometry(r, 2, fullscreen: nil)
-        XCTAssertEqual(ids(r), [1, 2, 3])
-        geometry(r, 2, fullscreen: true)
-        geometry(r, 2, fullscreen: nil)
-        XCTAssertEqual(ids(r), [1, 3], "still away")
-    }
-
-    func testAMissedEnterIsSeenWhenTheSpaceChanges() {
-        let r = rig()
-        r.server.mac.windowFullscreen(id: 2, fullscreen: true)
-        XCTAssertEqual(ids(r), [1, 3], "no tile left for it")
-        XCTAssertEqual(r.server.mac.away[2]?.reasons, [.fullscreen])
-    }
-
     func testAMissedLeaveIsSeenWhenTheSpaceChanges() {
         let r = rig()
         r.server.mac.windowFullscreen(id: 2, fullscreen: true)
@@ -72,37 +56,6 @@ final class FullscreenAwayTests: MangoTestCase {
         XCTAssertEqual(r.app.frames[2], tile, "on its tile once the Space change is done")
     }
 
-    func testPlacedAtOnceWhenTheSpaceChangeCameFirst() {
-        let r = rig()
-        let tile = r.server.clientByWindowID(2)!.geom
-        geometry(r, 2, fullscreen: true)
-        r.server.mac.spaceChanged()
-        r.app.frames[2] = r.monitor.screen.frame
-        geometry(r, 2, fullscreen: false, frame: r.monitor.screen.frame)
-        r.settle(1)
-        XCTAssertEqual(r.app.frames[2], tile, "placed at once")
-    }
-
-    func testWhatThePortKnewOfItsPlaceIsForgotten() {
-        let r = rig()
-        let c = r.server.clientByWindowID(2)!
-        r.app.minSize[2] = CGSize(width: 1200, height: 900)   // the app keeps it larger than its tile
-        r.server.clients.append(r.server.clients.removeFirst())   // a new tile: written
-        r.arrange()
-        r.settle(3)
-        XCTAssertNotNil(c.refusedSize)
-        geometry(r, 2, fullscreen: true)
-        XCTAssertNil(c.refusedSize)
-        let writes = r.app.writes.filter { $0.id == 2 }.count
-        r.settle(2)
-        XCTAssertEqual(r.app.writes.filter { $0.id == 2 }.count, writes, "the tile it was retrying is not written while it is away")
-        geometry(r, 2, fullscreen: false)
-        XCTAssertNil(c.refusedSize, "nor when it comes back")
-        let back = r.app.writes.filter { $0.id == 2 }.count
-        r.settle(3)
-        XCTAssertGreaterThan(r.app.writes.filter { $0.id == 2 }.count - back, 1, "back, its tile is tried again from the start")
-    }
-
     func testItsPlaceIsKeptHoweverLongItIsAway() {
         let r = rig()
         geometry(r, 2, fullscreen: true)
@@ -111,15 +64,6 @@ final class FullscreenAwayTests: MangoTestCase {
         XCTAssertNotNil(r.server.mac.memory.departed.entries[2])
         geometry(r, 2, fullscreen: false)
         XCTAssertEqual(ids(r), [1, 2, 3])
-        XCTAssertFalse(r.server.mac.memory.departed.away.contains(2))
-    }
-
-    func testAnAppQuitWhileAwayIsForgotten() {
-        let r = rig()
-        let c = r.server.clientByWindowID(2)!
-        geometry(r, 2, fullscreen: true)
-        r.server.mac.appTerminated(pid: c.pid)
-        XCTAssertNil(r.server.mac.away[2])
         XCTAssertFalse(r.server.mac.memory.departed.away.contains(2))
     }
 

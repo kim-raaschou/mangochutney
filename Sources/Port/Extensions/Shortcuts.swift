@@ -93,6 +93,7 @@ enum ShortcutFormatter {
             return "window switcher\(back ? ", backwards" : "")\(scope)"
         case "chutney_launch_or_focus": return "focus or open \(a0)"
         case "chutney_fit_layout": return "fit the layout to the windows"
+        case "chutney_toggle_fullscreen_tag": return "toggle fullscreen for the tag's focused window"
         case "overcircle": return "overview, tab mode"
         case "reload_config": return "reload config"
         case "quit": return "quit mango"
