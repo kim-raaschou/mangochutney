@@ -43,10 +43,13 @@ enum FitLayout {
 
     /// The tiled windows shown: on one tile only the one shown.
     static func shown(_ server: MangoServer, _ m: Monitor) -> [Client] {
-        let tiled = server.tiledClients(m).filter { !$0.parked }
-        return tiled.filter { c in
+        shown(server.tiledClients(m).filter { !$0.parked }, sel: m.sel)
+    }
+
+    static func shown(_ tiled: [Client], sel: Client?) -> [Client] {
+        tiled.filter { c in
             let tile = tiled.filter { $0.tile == c.tile }
-            return tile.count == 1 || c === (tile.first { $0 === m.sel } ?? tile[0])
+            return tile.count == 1 || c === (tile.first { $0 === sel } ?? tile[0])
         }
     }
 

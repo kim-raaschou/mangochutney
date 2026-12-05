@@ -419,9 +419,6 @@ final class HotkeysModel: ObservableObject {
         return back()
     }
 
-    static let masterLayouts: Set<String> = ["tile", "right_tile", "center_tile", "vertical_tile", "deck", "vertical_deck"]
-    static let scrollerLayouts: Set<String> = ["scroller", "vertical_scroller"]
-
     static func evaluate(_ dispatch: String, _ args: [String], _ c: HotkeysContext) -> (state: String?, enabled: Bool) {
         let a0 = args.first ?? ""
         let onOff = { (b: Bool) in b ? "on" : "off" }
@@ -437,11 +434,11 @@ final class HotkeysModel: ObservableObject {
             return (nil, c.hasFocused)
         case "setlayout": return (a0 == c.layout ? "●" : nil, true)
         case "scroller_stack", "set_proportion", "switch_proportion_preset":
-            return (nil, c.hasFocused && scrollerLayouts.contains(c.layout))
+            return (nil, c.hasFocused && LayoutKind(name: c.layout)?.isScroller == true)
         case "dwindle_toggle_split_direction", "dwindle_split_horizontal", "dwindle_split_vertical",
              "dwindle_toggle_current_split":
             return (nil, c.layout == "dwindle")
-        case "incnmaster", "setmfact": return (nil, masterLayouts.contains(c.layout))
+        case "incnmaster", "setmfact": return (nil, LayoutKind(name: c.layout)?.usesMaster == true)
         case "view": return (Int(a0).map { c.viewedTags.contains($0) } == true ? "●" : nil, true)
         case "focusmon", "tagmon", "tagcrossmon", "viewcrossmon":
             return (nil, c.monitorCount > 1 && (dispatch != "tagmon" || c.hasFocused))
@@ -618,5 +615,15 @@ public enum ModifierLegend {
         let key = KeyboardOptions.hyperKey(config.chutneyHyperKey).map { " or \($0.label)" }
             ?? (caps ? " or Caps Lock" : "")
         return "Super ⌘   Hyper \(hyper)" + key
+    }
+}
+
+extension LayoutKind {
+    /// The layouts with a master area: mfact and nmaster apply.
+    public var usesMaster: Bool {
+        switch self {
+        case .tile, .rightTile, .centerTile, .verticalTile, .deck, .verticalDeck: return true
+        default: return false
+        }
     }
 }

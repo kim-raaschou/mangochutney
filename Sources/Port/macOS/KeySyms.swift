@@ -93,30 +93,6 @@ public enum KeySyms {
         return t
     }()
 
-    package static let namedKeyReverse: [UInt16: String] = {
-        let preferred: [UInt16: String] = [
-            36: "Return", 76: "KP_Enter", 48: "Tab", 49: "space", 53: "Escape", 51: "BackSpace",
-            117: "Delete", 114: "Insert", 123: "Left", 124: "Right", 125: "Down", 126: "Up",
-            115: "Home", 119: "End", 116: "Prior", 121: "Next",
-            122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6", 98: "F7", 100: "F8",
-            101: "F9", 109: "F10", 103: "F11", 111: "F12", 105: "F13", 107: "F14", 113: "F15",
-            110: "Menu", 106: "F16", 64: "F17", 79: "F18", 80: "F19", 90: "F20",
-            55: "Super_L", 54: "Super_R", 58: "Alt_L", 61: "Alt_R", 59: "Control_L", 62: "Control_R",
-            56: "Shift_L", 60: "Shift_R", 57: "Caps_Lock", 63: "Function",
-            82: "KP_0", 83: "KP_1", 84: "KP_2", 85: "KP_3", 86: "KP_4", 87: "KP_5", 88: "KP_6",
-            89: "KP_7", 91: "KP_8", 92: "KP_9", 65: "KP_Decimal", 67: "KP_Multiply", 69: "KP_Add",
-            71: "KP_Clear", 75: "KP_Divide", 78: "KP_Subtract", 81: "KP_Equal",
-            72: "VolumeUp", 73: "VolumeDown", 74: "Mute",
-            systemKeyBase + 0: "XF86AudioRaiseVolume", systemKeyBase + 1: "XF86AudioLowerVolume",
-            systemKeyBase + 2: "XF86MonBrightnessUp", systemKeyBase + 3: "XF86MonBrightnessDown",
-            systemKeyBase + 7: "XF86AudioMute", systemKeyBase + 14: "XF86Eject",
-            systemKeyBase + 16: "XF86AudioPlay", systemKeyBase + 17: "XF86AudioNext",
-            systemKeyBase + 18: "XF86AudioPrev", systemKeyBase + 21: "XF86KbdBrightnessUp",
-            systemKeyBase + 22: "XF86KbdBrightnessDown",
-        ]
-        return preferred
-    }()
-
     static let characterNames: [String: Character] = [
         "exclam": "!", "quotedbl": "\"", "numbersign": "#", "dollar": "$", "percent": "%",
         "ampersand": "&", "apostrophe": "'", "quoteright": "'", "parenleft": "(", "parenright": ")",

@@ -43,7 +43,7 @@ final class HyperTests: MangoTestCase {
         for b in c.keyBindings {
             let held = before(b.mods)
             let release = b.flags.contains(.release)
-            let modifier = HotkeyMatcher.modifier(forKeyCode: b.keyCodes[0])
+            let modifier = InputRouter.modifier(forKeyCode: b.keyCodes[0])
             func fired(_ binds: [KeyBinding], _ mods: Modifiers) -> [Dispatch] {
                 Keyboard.keyboardCheckKeybinding(binds, mode: b.mode, keyCode: b.keyCodes[0], mods: mods, isDown: !release,
                                                  keyModifier: modifier.isEmpty ? nil : modifier,

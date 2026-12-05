@@ -100,7 +100,7 @@ final class SwitcherPanel {
         icon.name = "icon"
         icon.contents = NSRunningApplication(processIdentifier: t.pid)?.icon
         icon.contentsGravity = .resizeAspect
-        let side = min(64, l.bounds.width * 0.4, l.bounds.height * 0.4)
+        let side = OverlayWindow.iconSide(l.bounds.size)
         icon.frame = CGRect(x: l.bounds.midX - side / 2, y: l.bounds.midY - side / 2, width: side, height: side)
         l.addSublayer(icon)
         layers[t.id] = l

@@ -84,17 +84,7 @@ public final class TabBarManager: BarDrawing {
     }
 
     private func makePanel() -> (NSPanel, TabStripView) {
-        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
-                            backing: .buffered, defer: false)
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = false
-        panel.level = .normal
-        panel.becomesKeyOnlyIfNeeded = true
-        panel.hidesOnDeactivate = false
-        panel.collectionBehavior = [.stationary, .ignoresCycle, .fullScreenNone, .transient]
-        panel.isReleasedWhenClosed = false
-        panel.animationBehavior = .none
+        let panel = OverlayWindow.makePanel()
         let view = TabStripView(frame: .zero)
         view.onClick = { [weak self] id in self?.onSelect?(id) }
         view.onClose = { [weak self] id in self?.onClose?(id) }

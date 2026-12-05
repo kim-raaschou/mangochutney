@@ -6,15 +6,7 @@ final class DropAreaView {
     private let window: NSWindow
 
     init() {
-        window = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.hasShadow = false
-        window.ignoresMouseEvents = true
-        window.isReleasedWhenClosed = false
-        window.animationBehavior = .none
-        window.level = .floating
-        window.collectionBehavior = [.stationary, .ignoresCycle, .fullScreenNone, .transient]
+        window = OverlayWindow.make(level: .floating, behavior: OverlayWindow.withWindow)
         let view = NSView()
         view.wantsLayer = true
         window.contentView = view

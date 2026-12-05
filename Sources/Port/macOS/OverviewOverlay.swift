@@ -116,17 +116,15 @@ final class OverviewOverlay {
         for s in l.sublayers ?? [] {
             switch s.name {
             case "icon":
-                let side = side(b)
+                let side = OverlayWindow.iconSide(b.size)
                 s.frame = CGRect(x: b.midX - side / 2, y: b.midY - side / 2 - 10, width: side, height: side)
             case "title":
-                s.frame = CGRect(x: 8, y: b.midY + side(b) / 2, width: b.width - 16, height: 18)
+                s.frame = CGRect(x: 8, y: b.midY + OverlayWindow.iconSide(b.size) / 2, width: b.width - 16, height: 18)
             default:
                 break
             }
         }
     }
-
-    private func side(_ b: CGRect) -> CGFloat { min(64, b.width * 0.4, b.height * 0.4) }
 
     func captureCards(scale: CGFloat) {
         captureScale = scale

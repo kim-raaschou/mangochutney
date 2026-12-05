@@ -588,14 +588,9 @@ final class ConfigParserTests: MangoTestCase {
         let a = KeyNames.keyCodes(forName: "a")
         XCTAssertEqual(a.count, 1)
         XCTAssertEqual(KeyNames.keyCodes(forName: "A"), a)
-        XCTAssertEqual(KeyNames.name(forKeyCode: a[0]), "a")
         XCTAssertEqual(KeyNames.keyCodes(forName: "1").count, 1)
         XCTAssertEqual(KeyNames.keyCodes(forName: "minus").count, 1)
         XCTAssertEqual(KeyNames.keyCodes(forName: "backslash").count, 1)
-
-        XCTAssertEqual(KeyNames.name(forKeyCode: 36), "Return")
-        XCTAssertEqual(KeyNames.name(forKeyCode: 96), "F5")
-        XCTAssertEqual(KeyNames.name(forKeyCode: 300), "code:300")
         XCTAssertFalse(KeyNames.currentLayoutName().isEmpty)
     }
 

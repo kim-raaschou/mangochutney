@@ -108,7 +108,7 @@ final class InputRouter: @unchecked Sendable {
         if ev.isDown && !ev.isModifierKey { lock.lock(); lastKey = ev.keyCode; lock.unlock() }
         if let opening = s.launchOrFocusPicker, !ev.isModifierKey, pickerKey(ev, opening: opening) { return true }
         let k = KeyInput(keyCode: ev.keyCode, mods: ev.mods, isDown: ev.isDown, isRepeat: ev.isRepeat,
-                         keyModifier: ev.isModifierKey ? HotkeyMatcher.modifier(forKeyCode: ev.keyCode) : nil,
+                         keyModifier: ev.isModifierKey ? Self.modifier(forKeyCode: ev.keyCode) : nil,
                          keysym: s.workspaceOverviewActive ? KeySyms.keysym(forKeyCode: ev.keyCode) : 0)
         // Port extension: the layout switcher over the workspace overview takes the keys itself
         if s.layoutSwitcherFrame != nil && s.workspaceOverviewActive { return false }
@@ -250,6 +250,17 @@ final class InputRouter: @unchecked Sendable {
             if let m = $0.selectedMonitor { $0.system.outputScheduleFrame(m) }
         }
         return wsovRelease
+    }
+
+    static func modifier(forKeyCode code: UInt16) -> Modifiers {
+        switch code {
+        case 54, 55: return .superKey
+        case 56, 60: return .shift
+        case 58, 61: return .alt
+        case 59, 62: return .ctrl
+        case 63: return .fn
+        default: return []
+        }
     }
 
     static func eventTime() -> UInt32 {

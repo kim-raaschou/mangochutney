@@ -81,15 +81,7 @@ public final class BorderManager: BorderDrawing {
                     windows[spec.id] = (win, view, spec)
                 }
             } else {
-                let win = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
-                win.isOpaque = false
-                win.backgroundColor = .clear
-                win.hasShadow = false
-                win.ignoresMouseEvents = true
-                win.level = .normal
-                win.collectionBehavior = [.stationary, .ignoresCycle, .fullScreenNone, .transient]
-                win.isReleasedWhenClosed = false
-                win.animationBehavior = .none
+                let win = OverlayWindow.make(level: .normal, behavior: OverlayWindow.withWindow)
                 let view = BorderView(frame: .zero)
                 let content = NSView(frame: .zero)
                 content.wantsLayer = true

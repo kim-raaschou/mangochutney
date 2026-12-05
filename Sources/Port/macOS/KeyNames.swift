@@ -5,13 +5,6 @@ import Mango
 public enum KeyNames {
     public static func keyCodes(forName name: String) -> [UInt16] { KeySyms.parseKey(forName: name, layout: layoutTable) }
 
-    public static func name(forKeyCode code: UInt16) -> String {
-        if let n = KeySyms.namedKeyReverse[code] { return n }
-        if let ch = layoutTable.reverse[code] { return String(ch) }
-        if let ch = KeySyms.ansiUSReverse[code] { return String(ch) }
-        return "code:\(code)"
-    }
-
     static func install() { KeySyms.layout = { layoutTable } }
 
     public static func currentLayoutName() -> String {

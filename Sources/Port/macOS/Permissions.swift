@@ -101,12 +101,12 @@ final class PermissionsModel: ObservableObject {
     @Published var settingsTab = "general"
     var look: AnyView?
     @Published var hyperKey: String? {
-        didSet { if settings, hyperKey != oldValue { onChoice("chutney_hyper_key", hyperKey ?? "none") } }
+        didSet { if settings, hyperKey != oldValue { onHyperKey(hyperKey ?? "none") } }
     }
     @Published var startAtLogin = false {
         didSet { if settings, startAtLogin != oldValue { onStartAtLogin(startAtLogin) } }
     }
-    var onChoice: (String, String) -> Void = { _, _ in }
+    var onHyperKey: (String) -> Void = { _ in }
     var onStartAtLogin: (Bool) -> Void = { _ in }
     @Published var welcome = false
     var onContinue: () -> Void = {}
@@ -135,7 +135,7 @@ public final class Permissions {
         }
     }
     public var currentChoices: () -> Choices? = { nil }
-    public var saveChoice: (String, String) -> Void = { _, _ in }
+    public var saveHyperKey: (String) -> Void = { _ in }
     public var setStartAtLogin: (Bool) -> Void = { _ in }
     public var lookView: () -> AnyView? = { nil }
     public var firstStartPending: Bool { firstStartConfig != nil }
@@ -213,7 +213,7 @@ public final class Permissions {
         model.startAtLogin = c?.startAtLogin ?? false
         model.canSave = c?.canSave ?? false
         yourConfig = c?.configURL
-        model.onChoice = { [weak self] key, value in self?.saveChoice(key, value) }
+        model.onHyperKey = { [weak self] in self?.saveHyperKey($0) }
         model.onStartAtLogin = { [weak self] on in self?.setStartAtLogin(on) }
         model.look = lookView()
         model.settings = true

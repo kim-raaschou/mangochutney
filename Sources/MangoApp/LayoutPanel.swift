@@ -366,15 +366,6 @@ func makeLayoutPanelItem(model: LayoutPanelModel) -> NSMenuItem {
     return item
 }
 
-extension LayoutKind {
-    var usesMaster: Bool {
-        switch self {
-        case .tile, .rightTile, .centerTile, .verticalTile, .deck, .verticalDeck: return true
-        default: return false
-        }
-    }
-}
-
 struct LayoutOption: Identifiable {
     enum Kind {
         case toggle(WritableKeyPath<Config, Bool>)

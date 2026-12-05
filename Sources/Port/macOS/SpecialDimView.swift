@@ -6,14 +6,7 @@ final class SpecialDimView {
     private let panel: NSPanel
 
     init() {
-        panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.isOpaque = false
-        panel.hasShadow = false
-        panel.isReleasedWhenClosed = false
-        panel.animationBehavior = .none
-        panel.hidesOnDeactivate = false
-        panel.becomesKeyOnlyIfNeeded = true
-        panel.collectionBehavior = [.stationary, .ignoresCycle, .fullScreenNone, .transient]
+        panel = OverlayWindow.makePanel()
     }
 
     func show(frame: CGRect, alpha: Double, below: CGWindowID?) {

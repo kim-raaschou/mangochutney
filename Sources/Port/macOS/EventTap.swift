@@ -182,27 +182,3 @@ private func eventTapCallback(proxy: CGEventTapProxy, type: CGEventType, event: 
     let tap = Unmanaged<EventTap>.fromOpaque(refcon).takeUnretainedValue()
     return tap.handle(type: type, event: event) ? nil : Unmanaged.passUnretained(event)
 }
-
-public final class HotkeyMatcher {
-    public var bindings: [KeyBinding] = []
-    public var mode = "default"
-
-    public init() {}
-
-    public func match(_ ev: KeyEvent, lastHeldIsThisKey: Bool) -> [KeyBinding] {
-        Keyboard.keyboardCheckKeybinding(bindings, mode: mode, keyCode: ev.keyCode, mods: ev.mods, isDown: ev.isDown,
-                                         keyModifier: ev.isModifierKey ? Self.modifier(forKeyCode: ev.keyCode) : nil,
-                                         lastHoldKeycodeIsThisKey: lastHeldIsThisKey, isRepeat: ev.isRepeat)
-    }
-
-    static func modifier(forKeyCode code: UInt16) -> Modifiers {
-        switch code {
-        case 54, 55: return .superKey
-        case 56, 60: return .shift
-        case 58, 61: return .alt
-        case 59, 62: return .ctrl
-        case 63: return .fn
-        default: return []
-        }
-    }
-}

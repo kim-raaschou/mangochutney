@@ -8,7 +8,7 @@ import Mango
 /// a click on mango's clipped window does.
 @MainActor
 final class EdgePlates {
-    private final class Plate {
+    @MainActor private final class Plate {
         let window: NSWindow
         let root: ClickView
         let frame = CALayer()
@@ -16,14 +16,7 @@ final class EdgePlates {
         let icon = CALayer()
 
         init(id: ClientID, onClick: @escaping (ClientID) -> Void) {
-            window = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
-            window.isOpaque = false
-            window.backgroundColor = .clear
-            window.hasShadow = false
-            window.isReleasedWhenClosed = false
-            window.animationBehavior = .none
-            window.level = .normal
-            window.collectionBehavior = [.ignoresCycle, .fullScreenNone, .transient]
+            window = OverlayWindow.make(level: .normal, mouse: true, behavior: [.ignoresCycle, .fullScreenNone, .transient])
             root = ClickView(frame: .zero)
             root.wantsLayer = true
             root.onClick = { onClick(id) }
@@ -68,7 +61,7 @@ final class EdgePlates {
         plate.picture.frame = CGRect(x: border.width, y: border.width, width: box.width, height: box.height)
         plate.picture.cornerRadius = border.innerRadius
         apply(border, to: plate)
-        let side = min(64, box.width * 0.4, box.height * 0.4)
+        let side = OverlayWindow.iconSide(box.size)
         let shown = box.intersection(monitor)
         plate.icon.frame = CGRect(x: (shown.midX - box.minX) - side / 2, y: (box.maxY - shown.midY) - side / 2,
                                   width: side, height: side)
