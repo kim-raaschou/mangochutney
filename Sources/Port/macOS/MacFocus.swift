@@ -42,6 +42,16 @@ extension MacWindowSystem {
         scheduleFlush()
     }
 
+    /// The focus a press gave its own window, sent at the release: the native focus posts a mouse down and
+    /// up to the app, which would end the press the user still holds. Not sent where macOS has focused it.
+    func releasePressFocus() {
+        guard let (c, raised) = pressFocus else { return }
+        pressFocus = nil
+        guard Self.stillFocused(c, in: server), macOSFocused != c.windowID else { return }
+        if raised { raise(c) }
+        focusLater(c)
+    }
+
     func releaseHeldFocus() {
         guard !holdFocus, !panels.overviewShown, scenePanels.isEmpty, let c = heldFocus else { return }
         heldFocus = nil
@@ -68,6 +78,11 @@ extension MacWindowSystem {
         guard let c = f, Self.stillFocused(c, in: server) else { return }
         if c === popup {
             wlrLog(.debug, "\(c.appName): the press is on a popup of window \(c.windowID); macOS keeps its focus")
+            return
+        }
+        if c === pressed?.0 {
+            wlrLog(.debug, "\(c.appName): the button is down on window \(c.windowID); its focus waits for the release")
+            pressFocus = (c, shown.contains { $0 === c })
             return
         }
         let lift = Self.lifts(c, raise: shown.contains { $0 === c }, in: server)

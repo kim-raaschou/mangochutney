@@ -49,6 +49,19 @@ final class ClientFocusTests: MangoTestCase {
         XCTAssertTrue(fake(r).raised.isEmpty)
     }
 
+    func testAPressOnAWindowGetsItsFocusAtTheRelease() {
+        let (r, _, b) = rig()
+        let p = CGPoint(x: b.geom.midX, y: b.geom.midY)
+        r.server.mac.plainMouseDown(at: p)
+        r.server.clientFocus(b, true)
+        r.settle()
+        XCTAssertTrue(fake(r).focused.isEmpty, "no mouse down and up to the app while the button is held")
+        r.server.mac.userButtonReleased(button: 0, at: p)
+        r.settle()
+        XCTAssertEqual(fake(r).focused.map(\.id), [b.windowID])
+        XCTAssertEqual(fake(r).focused.first?.raise, true)
+    }
+
     func testFocusedAgainPrevselIsSel() {
         let (r, a, _) = rig()
         r.server.system.keyboardNotifyClearFocus()

@@ -223,9 +223,10 @@ final class InputRouter: @unchecked Sendable {
                                                              overviewFrame: s.overviewFrame, mouseBindings: s.mouseBindings,
                                                              mode: s.keymode, hoverResizeEdge: s.hoverResizeCursor != nil,
                                                              workspaceOverviewActive: s.workspaceOverviewActive)
-            let strip = decision == .borderResize
+            let strip = decision == .borderResize, plain = decision == .none && button == 0
             onMain {
                 $0.mac.popupMouseDown(at: p)
+                if plain { $0.mac.plainMouseDown(at: p) }
                 $0.pointerProcessButtonPress(button: button, pressed: true, at: p, mods: mods, borderResizeTaken: strip)
             }
             switch decision {
@@ -235,10 +236,7 @@ final class InputRouter: @unchecked Sendable {
                 grabbing = true
                 return true
             case .none:
-                if button == 0 {
-                    pressing = true
-                    onMain { $0.mac.plainMouseDown(at: p) }
-                }
+                if button == 0 { pressing = true }
                 return false
             }
         }

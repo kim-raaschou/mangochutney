@@ -65,6 +65,8 @@ class MacWindowSystem: WindowSystem {
     func removeFitNotification() { panels.removeFitNotification() }
     var dispatchersWarned = Set<String>()
     var pressed: (client: Client, frame: CGRect)?
+    /// The focus of the window the left button is down on, and whether it is raised: sent at the release.
+    var pressFocus: (client: Client, raised: Bool)?
     /// The client whose popup (a window of its app mango does not manage) took the press.
     var popupPress: Client?
     let tabBars: any BarDrawing

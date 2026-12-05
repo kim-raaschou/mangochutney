@@ -13,6 +13,7 @@ struct UserDrag {
 extension MacWindowSystem {
     func plainMouseDown(at p: CGPoint) {
         pressed = nil
+        pressFocus = nil
         guard let c = server.nodeAtPoint(p).c, !c.parked, let f = windowServerFrame(c.windowID) else { return }
         pressed = (c, f)
     }
@@ -36,6 +37,7 @@ extension MacWindowSystem {
         popupPress = nil
         guard button == 0 else { return }
         pressed = nil
+        releasePressFocus()
         if let d = userDrag {
             userDrag = nil
             finishUserDrag(d)
