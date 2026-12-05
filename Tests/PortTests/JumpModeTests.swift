@@ -112,8 +112,7 @@ final class JumpModeTests: MangoTestCase {
         let (r, cs) = rig(2)
         jump(r)
         func press(_ code: UInt16) -> Bool {
-            fake(r).router.key(KeyEvent(keyCode: code, mods: [], isDown: true, isRepeat: false, isModifierKey: false),
-                               modifierOnlySinceDown: false)
+            fake(r).router.key(KeyEvent(keyCode: code, mods: [], isDown: true, isRepeat: false, isModifierKey: false))
         }
         XCTAssertFalse(press(25), "not a jump key: it goes to the client")
         XCTAssertTrue(press(cs[1].jumpKeycodes.keycode1!), "a jump key is mango's")

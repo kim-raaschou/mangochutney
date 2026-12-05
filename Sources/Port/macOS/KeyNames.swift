@@ -3,8 +3,6 @@ import Carbon.HIToolbox
 import Mango
 
 public enum KeyNames {
-    public static var systemKeyBase: UInt16 { KeySyms.systemKeyBase }
-
     public static func keyCodes(forName name: String) -> [UInt16] { KeySyms.parseKey(forName: name, layout: layoutTable) }
 
     public static func name(forKeyCode code: UInt16) -> String {
@@ -81,5 +79,4 @@ public enum KeyNames {
     private static func fallbackTable() -> LayoutTable {
         LayoutTable(chars: KeySyms.ansiUSFallback, reverse: KeySyms.ansiUSReverse)
     }
-
 }

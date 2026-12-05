@@ -18,7 +18,7 @@ public enum Screens {
     public static func all() -> [Screen] {
         let h = primaryHeight
         return NSScreen.screens.map { s in
-            let id = (s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0
+            let id = s.displayID ?? 0
             let ident = DisplayIdentity.of(id)
             var screen = Screen(displayID: id,
                           name: s.localizedName,
@@ -40,9 +40,14 @@ public enum Screens {
 extension Screens {
     /// The height of a display's notch (its safe area's top inset), 0 where it has none.
     @MainActor public static func notchHeight(_ displayID: CGDirectDisplayID) -> Int {
-        guard let screen = NSScreen.screens.first(where: {
-            ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == displayID
-        }) else { return 0 }
+        guard let screen = NSScreen.screens.first(where: { $0.displayID == displayID }) else { return 0 }
         return Int(screen.safeAreaInsets.top.rounded(.up))
+    }
+}
+
+extension NSScreen {
+    /// The display the screen is on.
+    var displayID: CGDirectDisplayID? {
+        (deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
     }
 }

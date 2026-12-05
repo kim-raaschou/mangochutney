@@ -2,17 +2,14 @@ import Foundation
 import Mango
 
 public enum Spawn {
-    public static func run(_ command: String, env: [String: String] = [:]) {
-        shell(command, env: env)
+    public static func run(_ command: String) {
+        shell(command)
     }
 
-    public static func shell(_ command: String, env: [String: String] = [:]) {
+    public static func shell(_ command: String) {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")
         p.arguments = ["-lc", command]
-        var e = ProcessInfo.processInfo.environment
-        for (k, v) in env { e[k] = v }
-        p.environment = e
         p.standardInput = FileHandle.nullDevice
         p.standardOutput = FileHandle.nullDevice
         p.standardError = FileHandle.nullDevice

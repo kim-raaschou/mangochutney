@@ -2,8 +2,6 @@ import AppKit
 import Mango
 
 public enum ConfigFiles {
-    static let portMarker = "# not mango default: from here to the end, the macOS port's own keys"
-
     static func ensure(_ configURL: URL) {
         let fm = FileManager.default
         guard !fm.fileExists(atPath: configURL.path) else { return }

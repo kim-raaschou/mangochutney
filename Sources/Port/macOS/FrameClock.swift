@@ -28,14 +28,10 @@ final class FrameClock {
     /// wlr_output_schedule_frame.
     func schedule(_ m: Monitor) {
         scheduled.insert(m.screen.displayID)
-        if let d = linkDisplay, !NSScreen.screens.contains(where: { Self.displayID($0) == d }) {
+        if let d = linkDisplay, !NSScreen.screens.contains(where: { $0.displayID == d }) {
             link?.invalidate(); link = nil; linkDisplay = nil
         }
         start(on: m.screen.displayID)
-    }
-
-    private static func displayID(_ s: NSScreen) -> CGDirectDisplayID? {
-        (s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
     }
 
     /// The body runs once no client is moving and no grab holds one.
@@ -87,8 +83,8 @@ final class FrameClock {
             return
         }
         link?.invalidate(); link = nil; linkDisplay = nil
-        if let screen = NSScreen.screens.first(where: { Self.displayID($0) == display }) ?? NSScreen.screens.first {
-            linkDisplay = Self.displayID(screen)
+        if let screen = NSScreen.screens.first(where: { $0.displayID == display }) ?? NSScreen.screens.first {
+            linkDisplay = screen.displayID
             let l = screen.displayLink(target: linkTarget, selector: #selector(DisplayLinkTarget.fire))
             let rate = Float(fps)
             l.preferredFrameRateRange = CAFrameRateRange(minimum: rate, maximum: rate, preferred: rate)

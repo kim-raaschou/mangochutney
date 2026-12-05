@@ -84,7 +84,7 @@ final class InputRouter: @unchecked Sendable {
     var lastKeyDown: UInt16? { lock.lock(); defer { lock.unlock() }; return lastKey }
     private var pickerKeys: Set<UInt16> = []
 
-    func key(_ event: KeyEvent, modifierOnlySinceDown: Bool) -> Bool {
+    func key(_ event: KeyEvent) -> Bool {
         var ev = event
         if snapshot.hyperKey {
             if ev.keyCode == KeyboardOptions.hyperKeyCode && !ev.isModifierKey {
@@ -168,7 +168,6 @@ final class InputRouter: @unchecked Sendable {
         }
     }
 
-
     func cancelPendingReleaseBind() {
         lock.lock()
         keyboard.lastHoldKeycode = nil
@@ -230,12 +229,9 @@ final class InputRouter: @unchecked Sendable {
                 $0.pointerProcessButtonPress(button: button, pressed: true, at: p, mods: mods, borderResizeTaken: strip)
             }
             switch decision {
-            case .workspaceOverview:
-                grabbing = true
-                return true
             case .switcher, .overview:
                 return true
-            case .mouseBinding, .borderResize:
+            case .workspaceOverview, .mouseBinding, .borderResize:
                 grabbing = true
                 return true
             case .none:

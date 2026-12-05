@@ -36,7 +36,7 @@ extension MangoServer {
         (system as? MacWindowSystem)?.barDragHooks = (pressed: { tabDrag.pressed($0, at: $1) }, dragged: { tabDrag.dragged(to: $0) })
         portHooks.windowLeaving = { server, c, group, focus, order in
             FullscreenTag.unmapped(server, c)   // before the memory, which does not keep it in fullscreen
-            memory(server)?.leaving(server, c, group: group, groupFocus: focus, order: order)
+            memory(server)?.leaving(c, group: group, groupFocus: focus, order: order)
         }
         portHooks.ipcGets["get binds"] = { server in ShortcutFormatter.bindsReply(server.shortcutRows) }
         portHooks.titleMessageBarGeometry = { server, m in LaunchOrFocusPicker.shared.titleMessageBarGeometry(server, m) }

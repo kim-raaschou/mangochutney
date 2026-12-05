@@ -75,7 +75,7 @@ final class SwitcherTests: MangoTestCase {
         r.server.mac.router.server = r.server
         open(r)
         let release = KeyEvent(keyCode: 58, mods: [], isDown: false, isRepeat: false, isModifierKey: true)
-        XCTAssertFalse(r.server.mac.router.key(release, modifierOnlySinceDown: false))
+        XCTAssertFalse(r.server.mac.router.key(release))
         r.settle()
         XCTAssertFalse(r.server.switcherIsActive())
         XCTAssertEqual(r.monitor.sel?.windowID, 900_200)

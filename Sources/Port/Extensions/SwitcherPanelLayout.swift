@@ -12,13 +12,12 @@ enum SwitcherPanelLayout {
     struct Result: Equatable {
         var panel: CGRect
         var tiles: [CGRect]
-        var tileHeight: Int
     }
 
     static func switcherLayout(sizes: [CGSize], monitor: CGRect) -> Result {
         let n = sizes.count
         let monW = Int(monitor.width), monH = Int(monitor.height)
-        guard n > 0 else { return Result(panel: .zero, tiles: [], tileHeight: 0) }
+        guard n > 0 else { return Result(panel: .zero, tiles: []) }
 
         let maxRowW = Int(Float(monW) * panelFrac) - 2 * margin
         let maxPanelH = Int(Float(monH) * panelFrac)
@@ -74,7 +73,6 @@ enum SwitcherPanelLayout {
                                 width: cw + 2 * pad, height: frameH))
             x += cw + 2 * pad + gap
         }
-        return Result(panel: CGRect(x: panelX, y: panelY, width: panelW, height: panelH),
-                      tiles: tiles, tileHeight: tileH)
+        return Result(panel: CGRect(x: panelX, y: panelY, width: panelW, height: panelH), tiles: tiles)
     }
 }

@@ -31,11 +31,8 @@ public final class Nag: NagDisplay {
 
     public func nagSetupSurface() {
         let n = Mango.nag
-        func number(_ s: NSScreen) -> CGDirectDisplayID? {
-            (s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
-        }
         let screen = NSScreen.screens.first { $0.localizedName == n.outputName }
-            ?? NSScreen.screens.first { selected != nil && number($0) == selected }
+            ?? NSScreen.screens.first { selected != nil && $0.displayID == selected }
             ?? NSScreen.screens.first { $0.frame.origin == .zero } ?? NSScreen.main
         guard let screen else { return }
         let view = NagView(macOS: macOS) { [weak self] p in

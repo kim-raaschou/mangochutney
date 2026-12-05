@@ -19,7 +19,7 @@ final class WindowMemory {
         return back
     }
 
-    func leaving(_ server: MangoServer, _ c: Client, group: [ClientID], groupFocus: ClientID?, order: [ClientID]) {
+    func leaving(_ c: Client, group: [ClientID], groupFocus: ClientID?, order: [ClientID]) {
         let snapshot = departed.orderSnapshot(leaving: c.windowID, order: order)
         var d = DepartedWindow(
             tags: c.tags, displayID: c.mon?.screen.displayID, isfloating: Self.isfloating(c), isglobal: c.isglobal,

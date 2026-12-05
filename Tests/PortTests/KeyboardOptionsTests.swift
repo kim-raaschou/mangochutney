@@ -50,12 +50,12 @@ final class KeyboardOptionsTests: MangoTestCase {
         func key(_ code: UInt16, down: Bool) -> KeyEvent {
             KeyEvent(keyCode: code, mods: [], isDown: down, isRepeat: false, isModifierKey: false)
         }
-        XCTAssertFalse(router.key(key(4, down: true), modifierOnlySinceDown: false), "h alone: the app's")
-        XCTAssertTrue(router.key(key(K.hyperKeyCode, down: true), modifierOnlySinceDown: false), "the hyper key is mango's")
-        XCTAssertTrue(router.key(key(4, down: true), modifierOnlySinceDown: false), "hyper+h: the binding")
-        _ = router.key(key(4, down: false), modifierOnlySinceDown: false)
-        XCTAssertTrue(router.key(key(K.hyperKeyCode, down: false), modifierOnlySinceDown: false))
-        XCTAssertFalse(router.key(key(4, down: true), modifierOnlySinceDown: false), "let go: h is the app's again")
+        XCTAssertFalse(router.key(key(4, down: true)), "h alone: the app's")
+        XCTAssertTrue(router.key(key(K.hyperKeyCode, down: true)), "the hyper key is mango's")
+        XCTAssertTrue(router.key(key(4, down: true)), "hyper+h: the binding")
+        _ = router.key(key(4, down: false))
+        XCTAssertTrue(router.key(key(K.hyperKeyCode, down: false)))
+        XCTAssertFalse(router.key(key(4, down: true)), "let go: h is the app's again")
     }
 
     func testTheHyperKeysMapping() {
@@ -90,10 +90,10 @@ final class KeyboardOptionsTests: MangoTestCase {
         func key(_ code: UInt16, down: Bool) -> KeyEvent {
             KeyEvent(keyCode: code, mods: [], isDown: down, isRepeat: false, isModifierKey: false)
         }
-        XCTAssertTrue(router.key(key(K.hyperKeyCode, down: true), modifierOnlySinceDown: false), "the key itself is swallowed")
-        XCTAssertTrue(router.key(key(4, down: true), modifierOnlySinceDown: false), "hyper+h: the binding")
-        _ = router.key(key(4, down: false), modifierOnlySinceDown: false)
-        XCTAssertTrue(router.key(key(K.hyperKeyCode, down: false), modifierOnlySinceDown: false))
+        XCTAssertTrue(router.key(key(K.hyperKeyCode, down: true)), "the key itself is swallowed")
+        XCTAssertTrue(router.key(key(4, down: true)), "hyper+h: the binding")
+        _ = router.key(key(4, down: false))
+        XCTAssertTrue(router.key(key(K.hyperKeyCode, down: false)))
     }
 
     func testTheUserKeyMappingIsRead() {

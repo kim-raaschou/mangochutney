@@ -122,10 +122,8 @@ enum FitLayout {
         var steps: [Step] = []
         var names: [String] = []
         for c in over {
-            guard let rs = c.refusedSize else { continue }
-            let g = c.tile
             for axis in [Axis.width, .height] {
-                let lack = size(rs, axis) - size(g.size, axis)
+                let lack = lacks(c, axis)
                 guard lack > 0.5, !server.mac.fitState.stuck.contains("\(key)|\(c.windowID)|\(axis)"),
                       room(c, axis, windows, minimum: minimum) else { continue }
                 let by = Int(lack.rounded(.up))

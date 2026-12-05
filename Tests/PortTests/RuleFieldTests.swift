@@ -32,20 +32,20 @@ final class RuleFieldTests: MangoTestCase {
         let o = KeyNames.keyCodes(forName: "o").first!
         let down = KeyEvent(keyCode: o, mods: [.ctrl, .alt], isDown: true, isRepeat: false, isModifierKey: false)
         let up = KeyEvent(keyCode: o, mods: [], isDown: false, isRepeat: false, isModifierKey: false)
-        XCTAssertTrue(r.server.mac.router.key(down, modifierOnlySinceDown: false), "not for the focused app")
-        XCTAssertTrue(r.server.mac.router.key(up, modifierOnlySinceDown: false), "its release follows, modifiers up or not")
+        XCTAssertTrue(r.server.mac.router.key(down), "not for the focused app")
+        XCTAssertTrue(r.server.mac.router.key(up), "its release follows, modifiers up or not")
         XCTAssertEqual(sent.map(\.0), [o, o])
         XCTAssertEqual(sent.map(\.1), [true, false])
         XCTAssertEqual(Set(sent.map(\.2)), [4242])
 
         sent.removeAll()
         r.server.clientFocus(obs, false)
-        XCTAssertFalse(r.server.mac.router.key(down, modifierOnlySinceDown: false), "the window has the focus: the key goes there anyway")
+        XCTAssertFalse(r.server.mac.router.key(down), "the window has the focus: the key goes there anyway")
         XCTAssertTrue(sent.isEmpty)
 
         r.server.clientFocus(editor, false)
         r.server.mac.windowDestroyed(id: 900_310)
-        XCTAssertFalse(r.server.mac.router.key(down, modifierOnlySinceDown: false), "no window: an ordinary key")
+        XCTAssertFalse(r.server.mac.router.key(down), "no window: an ordinary key")
     }
 
     func testABindingWinsOverAGlobalKey() {
@@ -62,8 +62,7 @@ final class RuleFieldTests: MangoTestCase {
         r.server.publishInputState()
         var sent = 0
         r.server.mac.router.forward = { _, _, _, _ in sent += 1 }
-        XCTAssertTrue(r.server.mac.router.key(KeyEvent(keyCode: o, mods: [.ctrl, .alt], isDown: true, isRepeat: false, isModifierKey: false),
-                                      modifierOnlySinceDown: false))
+        XCTAssertTrue(r.server.mac.router.key(KeyEvent(keyCode: o, mods: [.ctrl, .alt], isDown: true, isRepeat: false, isModifierKey: false)))
         XCTAssertEqual(sent, 0, "mango: bindings first")
     }
 }

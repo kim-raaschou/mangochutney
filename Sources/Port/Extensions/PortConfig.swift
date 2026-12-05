@@ -4,7 +4,6 @@ extension Config {
     private func bool(_ key: String, _ unset: Bool) -> Bool { port[key].map { $0 == "1" } ?? unset }
     private mutating func set(_ key: String, _ v: Bool) { port[key] = v ? "1" : "0" }
     private func int(_ key: String, _ unset: Int) -> Int { port[key].flatMap { Int($0) } ?? unset }
-    private func double(_ key: String, _ unset: Double) -> Double { port[key].flatMap { Double($0) } ?? unset }
     private func list(_ key: String, _ unset: [String]) -> [String] {
         port[key].map { $0.isEmpty ? [] : $0.split(separator: ",").map(String.init) } ?? unset
     }

@@ -17,7 +17,6 @@ final class OverviewOverlay {
     private var fullscreen: Set<ClientID> = []
     private let root: NSView
     private var layers: [ClientID: CALayer] = [:]
-    private let workArea: CGRect
     private let focusColor: CGColor
     private let borderColor: CGColor
     struct MangoLook {
@@ -33,7 +32,6 @@ final class OverviewOverlay {
 
     init(workArea: CGRect, top: CGFloat? = nil, focusColor: RGBA, borderColor: RGBA, mango: MangoLook? = nil) {
         self.mango = mango
-        self.workArea = workArea
         origin = CGPoint(x: workArea.minX, y: min(top ?? workArea.minY, workArea.minY))
         self.focusColor = NSColor(red: focusColor.r, green: focusColor.g, blue: focusColor.b, alpha: 1).cgColor
         self.borderColor = NSColor(red: borderColor.r, green: borderColor.g, blue: borderColor.b,
@@ -82,7 +80,7 @@ final class OverviewOverlay {
             layer.frame = local(c.frame)
             layer.borderColor = c.focused ? focusColor : borderColor
             layer.borderWidth = mango?.borderWidth ?? (c.focused ? 3 : 1)
-            layout(layer, c)
+            layout(layer)
         }
         CATransaction.commit()
         if let scale = captureScale, !added.isEmpty { capture(added, scale: scale) }
@@ -113,12 +111,12 @@ final class OverviewOverlay {
         return l
     }
 
-    private func layout(_ l: CALayer, _ c: Card) {
+    private func layout(_ l: CALayer) {
         let b = l.bounds
         for s in l.sublayers ?? [] {
             switch s.name {
             case "icon":
-                let side = min(64, b.width * 0.4, b.height * 0.4)
+                let side = side(b)
                 s.frame = CGRect(x: b.midX - side / 2, y: b.midY - side / 2 - 10, width: side, height: side)
             case "title":
                 s.frame = CGRect(x: 8, y: b.midY + side(b) / 2, width: b.width - 16, height: 18)

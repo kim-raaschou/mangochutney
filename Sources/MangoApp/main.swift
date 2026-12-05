@@ -157,12 +157,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let url, let img = NSImage(contentsOf: url) else { return nil }
         img.size = NSSize(width: 16, height: 16)
         guard mono else { return img }
-        let shape = NSImage(size: img.size, flipped: false) { rect in
-            img.draw(in: rect)
-            NSColor.labelColor.set()
-            rect.fill(using: .sourceAtop)
-            return true
-        }
+        let shape = tinted(img, .labelColor)
         shape.accessibilityDescription = "mango"
         return shape
     }
@@ -269,7 +264,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let img = NSImage(systemSymbolName: name, accessibilityDescription: "tag \(t.number)")?
             .withSymbolConfiguration(cfg) else { return nil }
         img.isTemplate = true
-        let out = t.overlap ? tinted(img, overlapColor.withAlphaComponent(dim ? 0.6 : 1)) : dim ? dimmed(img) : img
+        let out = t.overlap ? tinted(img, overlapColor.withAlphaComponent(dim ? 0.6 : 1)) : dim ? tinted(img, .secondaryLabelColor) : img
         tagImages[key] = out
         return out
     }
@@ -291,17 +286,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSColor.labelColor.withAlphaComponent(0.75).setFill()
         NSBezierPath(roundedRect: CGRect(x: 0.25, y: 0, width: 1.5, height: rect.height), xRadius: 0.75, yRadius: 0.75).fill()
         return true
-    }
-
-    static func dimmed(_ symbol: NSImage) -> NSImage {
-        let img = NSImage(size: symbol.size, flipped: false) { rect in
-            symbol.draw(in: rect)
-            NSColor.secondaryLabelColor.set()
-            rect.fill(using: .sourceAtop)
-            return true
-        }
-        img.accessibilityDescription = symbol.accessibilityDescription
-        return img
     }
 
     static func modeImage(_ mode: String, style: String, active: Bool) -> NSImage? {

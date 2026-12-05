@@ -14,7 +14,6 @@ enum Service {
         }
         return defaultExecutable
     }
-    static var user: String { NSUserName() }
     /// The logs stay across restarts, where macOS keeps an app's logs: in the folder itself, which is always
     /// there (launchd does not create a folder for them, and a cleaner may remove one of ours).
     static var logDirectory: String { NSHomeDirectory() + "/Library/Logs" }
@@ -195,8 +194,7 @@ enum Service {
         } else {
             print("service: \(serviceTarget) not loaded")
         }
-        let sock = ProcessInfo.processInfo.environment["MANGO_INSTANCE_SIGNATURE"].flatMap { $0.isEmpty ? nil : $0 }
-            ?? "/tmp/mango-\(user).sock"
+        let sock = socketPath()
         print("socket:  \(sock) (\(FileManager.default.fileExists(atPath: sock) ? "present" : "absent"))")
         print("logs:    \(outLogPath), \(errLogPath)")
         return rc == 0 ? 0 : 3

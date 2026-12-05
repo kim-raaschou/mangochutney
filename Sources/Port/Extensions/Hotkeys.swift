@@ -56,9 +56,7 @@ public final class HotkeysPalette {
         (panel?.contentView as? GlassBacking)?.cornerRadius = model.look.cornerRadius
         panel?.invalidateShadow()
         let id = server.selectedMonitor?.screen.displayID
-        let screen = NSScreen.screens.first {
-            ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == id
-        } ?? NSScreen.main
+        let screen = NSScreen.screens.first { $0.displayID == id } ?? NSScreen.main
         if let area = screen?.visibleFrame {
             let tallest = model.look.height(rows: model.maxRows)
             top = NSPoint(x: area.midX - model.width / 2, y: min(area.maxY, area.midY + tallest / 2))
@@ -113,17 +111,20 @@ public final class HotkeysPalette {
         return true
     }
 
-    func close() {
+    private func stopKeys() {
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
+    }
+
+    func close() {
+        stopKeys()
         guard panel?.isVisible == true else { return }
         panel?.orderOut(nil)
         releaseFocus()
     }
 
     private func run(_ row: HotkeyRow) {
-        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
-        keyMonitor = nil
+        stopKeys()
         panel?.orderOut(nil)
         guard let server else { return }
         switch row.kind {

@@ -180,10 +180,6 @@ class MacWindowSystem: WindowSystem {
     var windowCornerRadius: CGFloat { BorderGeometry.cornerRadius }
 
     func showOverview(_ cards: [OverviewCard], on m: Monitor, look: OverviewLook) {
-        showOverviewPanel(cards, on: m, look: look)
-    }
-
-    func showOverviewPanel(_ cards: [OverviewCard], on m: Monitor, look: OverviewLook) {
         panels.showOverview(cards, on: m, look: look)
     }
 
@@ -251,7 +247,6 @@ class MacWindowSystem: WindowSystem {
 
     var inputDevices: [InputDevice] { host.inputDevices }
 
-    var keyMappings: [KeyboardOptions.Mapping] = []
     var userKeyMappings: [KeyboardOptions.Mapping]?
     var appliedKeyMappings: [KeyboardOptions.Mapping]?
 
@@ -315,17 +310,17 @@ class MacWindowSystem: WindowSystem {
             _ = restore.wait(timeout: .now() + 1)
             return
         }
-        for c in server.clientsAll {
-            guard let m = monitor(of: c), c.parked || Hider.isParked(c.frame, in: m.screen.frame) else { continue }
+        // a window parked out of sight is put back in view, where mango had it
+        func intoView(_ c: Client, on m: Monitor, at real: CGRect) {
+            guard c.parked || Hider.isParked(real, in: m.screen.frame) else { return }
             let f = c.isfloating ? c.floatGeom.insetBy(dx: c.bw, dy: c.bw) : c.tile
             writer(for: c.pid)?.setFrame(c.element, id: c.windowID, frame: Self.clampToScreen(f, m.screen.workArea))
         }
+        for c in server.clientsAll {
+            if let m = monitor(of: c) { intoView(c, on: m, at: c.frame) }
+        }
         for (c, _) in away.values {
-            guard let m = c.mon ?? server.monitors.first else { continue }
-            let real = windowServerFrame(c.windowID) ?? c.frame
-            guard c.parked || Hider.isParked(real, in: m.screen.frame) else { continue }
-            let f = c.isfloating ? c.floatGeom.insetBy(dx: c.bw, dy: c.bw) : c.tile
-            writer(for: c.pid)?.setFrame(c.element, id: c.windowID, frame: Self.clampToScreen(f, m.screen.workArea))
+            if let m = c.mon ?? server.monitors.first { intoView(c, on: m, at: windowServerFrame(c.windowID) ?? c.frame) }
         }
         restoreAppSettings(restore)
         _ = restore.wait(timeout: .now() + 2)

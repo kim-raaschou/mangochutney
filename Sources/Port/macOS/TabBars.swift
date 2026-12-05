@@ -25,7 +25,6 @@ public enum TabStripLayout {
             return CGRect(x: CGFloat(x), y: 0, width: CGFloat(sw), height: 0)
         }
     }
-
 }
 
 @MainActor
@@ -69,31 +68,8 @@ public final class TabBarManager: BarDrawing {
                     apply(strip, to: panel, view: view, style: style, redraw: moved != strip || restyle)
                     panels[strip.above] = (panel, view, strip)
                 }
-            } else if let (panel, view) = idle.popLast() {
-                apply(strip, to: panel, view: view, style: style)
-                panel.orderFrontRegardless()
-                panel.order(.below, relativeTo: Int(strip.above))
-                panels[strip.above] = (panel, view, strip)
             } else {
-                let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
-                                    backing: .buffered, defer: false)
-                panel.isOpaque = false
-                panel.backgroundColor = .clear
-                panel.hasShadow = false
-                panel.level = .normal
-                panel.becomesKeyOnlyIfNeeded = true
-                panel.hidesOnDeactivate = false
-                panel.collectionBehavior = [.stationary, .ignoresCycle, .fullScreenNone, .transient]
-                panel.isReleasedWhenClosed = false
-                panel.animationBehavior = .none
-                let view = TabStripView(frame: .zero)
-                view.onClick = { [weak self] id in self?.onSelect?(id) }
-                view.onClose = { [weak self] id in self?.onClose?(id) }
-                view.onRightClick = { [weak self] id in self?.onRightClick?(id) }
-                let container = GlassBacking(material: .headerView)
-                container.layer?.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
-                container.addContent(view)
-                panel.contentView = container
+                let (panel, view) = idle.popLast() ?? makePanel()
                 apply(strip, to: panel, view: view, style: style)
                 panel.orderFrontRegardless()
                 panel.order(.below, relativeTo: Int(strip.above))
@@ -105,6 +81,29 @@ public final class TabBarManager: BarDrawing {
             panel.orderOut(nil)
             idle.append((panel, view))
         }
+    }
+
+    private func makePanel() -> (NSPanel, TabStripView) {
+        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
+                            backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.level = .normal
+        panel.becomesKeyOnlyIfNeeded = true
+        panel.hidesOnDeactivate = false
+        panel.collectionBehavior = [.stationary, .ignoresCycle, .fullScreenNone, .transient]
+        panel.isReleasedWhenClosed = false
+        panel.animationBehavior = .none
+        let view = TabStripView(frame: .zero)
+        view.onClick = { [weak self] id in self?.onSelect?(id) }
+        view.onClose = { [weak self] id in self?.onClose?(id) }
+        view.onRightClick = { [weak self] id in self?.onRightClick?(id) }
+        let container = GlassBacking(material: .headerView)
+        container.layer?.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
+        container.addContent(view)
+        panel.contentView = container
+        return (panel, view)
     }
 
     public func restack(_ ids: Set<CGWindowID>? = nil, inPlace: (CGWindowID, CGWindowID) -> Bool = { _, _ in false }) {
@@ -265,15 +264,14 @@ final class TabStripView: NSView {
         for (t, f) in zip(tabs, frames) {
             t.layer.frame = f
             t.separator?.frame = CGRect(x: -gap / 2 - 0.5, y: f.height * 0.25, width: 1, height: f.height * 0.5)
-            let edge = pad
-            var textRect = CGRect(x: edge, y: max(padY, (f.height - lineHeight) / 2), width: max(0, f.width - 2 * edge),
+            var textRect = CGRect(x: pad, y: max(padY, (f.height - lineHeight) / 2), width: max(0, f.width - 2 * pad),
                                   height: lineHeight)
             if let icon = t.icon {
                 let side = min(16, max(0, f.height - 8))
                 let iconGap: CGFloat = 6
                 let titleW = min(textRect.width - side - iconGap, t.titleWidth)
                 let total = side + iconGap + max(0, titleW)
-                let x0 = max(pad, min((f.width - total) / 2, f.width - edge - total))
+                let x0 = max(pad, min((f.width - total) / 2, f.width - pad - total))
                 icon.frame = CGRect(x: x0, y: (f.height - side) / 2, width: side, height: side)
                 textRect = CGRect(x: x0 + side + iconGap, y: textRect.minY, width: max(0, titleW), height: lineHeight)
             }

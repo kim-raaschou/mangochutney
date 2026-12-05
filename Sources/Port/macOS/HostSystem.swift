@@ -69,7 +69,6 @@ final class MacHostSystem: HostSystem {
             mac.appliedKeyMappings = now
         }
         let all = KeyboardOptions.merged(user: mac.userKeyMappings ?? [], mango: m)
-        mac.keyMappings = m
         guard all != mac.appliedKeyMappings else { return }
         mac.appliedKeyMappings = all
         KeyboardOptions.apply(all)
@@ -88,7 +87,7 @@ final class MacHostSystem: HostSystem {
         CursorHider.prepareTapCursors()
         mac.router.server = server
         let r = mac.router
-        tap.onKey = { [unowned tap] ev in r.key(ev, modifierOnlySinceDown: tap.lastKeyPressWasModifierOnly) }
+        tap.onKey = { r.key($0) }
         tap.onMouseButton = { ev in r.mouseButton(ev) }
         tap.onMouseDragged = { p in r.dragged(p) }
         tap.onMouseMoved = { p in r.mouseMoved(p) }

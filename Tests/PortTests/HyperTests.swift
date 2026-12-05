@@ -28,9 +28,9 @@ final class HyperTests: MangoTestCase {
         let b = KeyBinding(mods: [.hyper, .shift], keyName: "h", keyCodes: [4], dispatch: Dispatch(name: "tag", args: ["2"]))
         router.publish { s in s.bindings = [b]; s.hyper = self.h }
         let down = KeyEvent(keyCode: 4, mods: h.union(.shift), isDown: true, isRepeat: false, isModifierKey: false)
-        XCTAssertTrue(router.key(down, modifierOnlySinceDown: false), "⌃⌥⌘⇧H is HYPER+SHIFT,h")
+        XCTAssertTrue(router.key(down), "⌃⌥⌘⇧H is HYPER+SHIFT,h")
         let other = KeyEvent(keyCode: 4, mods: [.superKey, .shift], isDown: true, isRepeat: false, isModifierKey: false)
-        XCTAssertFalse(router.key(other, modifierOnlySinceDown: false))
+        XCTAssertFalse(router.key(other))
     }
 
     /// Every binding fires on the keys a person presses for it exactly as when the core resolved HYPER

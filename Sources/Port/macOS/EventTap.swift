@@ -40,7 +40,6 @@ public struct ScrollEvent {
     /// A wheel's notches (lines), 0 for a continuous scroll (trackpad), positive down and right.
     public var discrete: Double = 0
     public var mods: Modifiers
-    public var location: CGPoint
 }
 
 public extension Modifiers {
@@ -69,7 +68,6 @@ public final class EventTap: @unchecked Sendable {
     private var movePort: CFMachPort?
     private var moveSource: CFRunLoopSource?
     private var swallowingDrag = false
-    private var lastKeyWasModifierOnly = true
 
     public init() {}
 
@@ -107,12 +105,6 @@ public final class EventTap: @unchecked Sendable {
         return true
     }
 
-    public func stop() {
-        for p in [port, movePort].compactMap({ $0 }) { CGEvent.tapEnable(tap: p, enable: false) }
-        for s in [source, moveSource].compactMap({ $0 }) { CFRunLoopRemoveSource(thread.runLoop, s, .commonModes) }
-        port = nil; source = nil; movePort = nil; moveSource = nil
-    }
-
     fileprivate func handle(type: CGEventType, event: CGEvent) -> Bool {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             for p in [port, movePort].compactMap({ $0 }) { CGEvent.tapEnable(tap: p, enable: true) }
@@ -124,19 +116,15 @@ public final class EventTap: @unchecked Sendable {
         case .keyDown, .keyUp:
             let code = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
             let isRepeat = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
-            lastKeyWasModifierOnly = false
             let ev = KeyEvent(keyCode: code, mods: mods, isDown: type == .keyDown, isRepeat: isRepeat, isModifierKey: false,
                               ageMs: eventAgeMs(event))
             return onKey?(ev) ?? false
         case .flagsChanged:
             let code = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
             let down = modifierIsDown(code: code, flags: event.flags)
-            if down { lastKeyWasModifierOnly = true }
             let ev = KeyEvent(keyCode: code, mods: mods, isDown: down, isRepeat: false, isModifierKey: true,
                               ageMs: eventAgeMs(event))
-            let swallow = onKey?(ev) ?? false
-            if !down { lastKeyWasModifierOnly = true }
-            return swallow
+            return onKey?(ev) ?? false
         case .leftMouseDown, .rightMouseDown, .otherMouseDown:
             if event.getIntegerValueField(.eventSourceUnixProcessID) == Int64(getpid()) { return false }
             let button = Int(event.getIntegerValueField(.mouseEventButtonNumber))
@@ -169,13 +157,11 @@ public final class EventTap: @unchecked Sendable {
             let lines = vertical ? event.getDoubleValueField(.scrollWheelEventDeltaAxis1)
                 : event.getDoubleValueField(.scrollWheelEventDeltaAxis2)
             return onScroll(ScrollEvent(vertical: vertical, delta: vertical ? -dy : -dx, discrete: continuous ? 0 : -lines,
-                                        mods: mods, location: loc))
+                                        mods: mods))
         default:
             return false
         }
     }
-
-    public var lastKeyPressWasModifierOnly: Bool { lastKeyWasModifierOnly }
 
     private func modifierIsDown(code: UInt16, flags: CGEventFlags) -> Bool {
         switch code {

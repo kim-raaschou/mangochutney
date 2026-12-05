@@ -2,6 +2,9 @@ import XCTest
 @testable import Mango
 @testable import Port
 
+/// Where the port's own keys begin in the bundled config.
+private let portMarker = "# not mango default: from here to the end, the macOS port's own keys"
+
 final class ConfigParserTests: MangoTestCase {
     private func parse(_ text: String, base: URL? = nil) -> ParsedConfig {
         ConfigParser.parse(text: text, baseDirectory: base ?? FileManager.default.temporaryDirectory,
@@ -53,7 +56,7 @@ final class ConfigParserTests: MangoTestCase {
         XCTAssertEqual(parsed.sourcedFiles.first?.path, url.standardizedFileURL.path)
 
         let text = try String(contentsOf: url, encoding: .utf8)
-        let marker = try XCTUnwrap(text.range(of: "\r\n" + ConfigFiles.portMarker), "the port's keys come last")
+        let marker = try XCTUnwrap(text.range(of: "\r\n" + portMarker), "the port's keys come last")
         let mangoText = String(text[..<marker.lowerBound])
         let stock = URL(fileURLWithPath: (ProcessInfo.processInfo.environment["MANGO_SOURCES"]
             ?? NSHomeDirectory() + "/sources/mango") + "/assets/config.conf")
@@ -106,7 +109,7 @@ final class ConfigParserTests: MangoTestCase {
         XCTAssertEqual(c.chutneyHyperKey, "caps_lock")
 
         let text = try String(contentsOf: defaultConfigURL, encoding: .utf8)
-        let port = try XCTUnwrap(text.range(of: ConfigFiles.portMarker))
+        let port = try XCTUnwrap(text.range(of: portMarker))
         for line in text[port.lowerBound...].components(separatedBy: "\r\n") where !line.hasPrefix("#") && line.contains("=") {
             let key = line.prefix { $0 != "=" }
             XCTAssertTrue(key.hasPrefix("chutney_") || key == "source_optional" || key.hasPrefix("bind"),

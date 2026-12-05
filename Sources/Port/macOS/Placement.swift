@@ -486,7 +486,9 @@ extension MacWindowSystem {
         }
     }
 
-    func keepPlaced(_ c: Client, at target: CGRect) {
+    /// Whether the window was written again now (at most once a second, three times).
+    @discardableResult
+    func keepPlaced(_ c: Client, at target: CGRect) -> Bool {
         let p = c.mac.placed
         if p.retryTarget != target { p.retryTarget = target; p.retryCount = 0 }
         guard p.retryCount < 3 else {
@@ -494,7 +496,7 @@ extension MacWindowSystem {
                 p.retryCount += 1
                 wlrLog(.debug, "\(c.appName): window \(c.windowID) keeps \(c.frame), not its tile \(target); left there")
             }
-            return
+            return false
         }
         let now = clock.now
         let wait = p.lastReassert + 1.0 - now
@@ -502,9 +504,9 @@ extension MacWindowSystem {
             p.retryCount += 1
             p.lastReassert = now
             place(c, target)
-            return
+            return true
         }
-        guard !p.deferredRetryPending else { return }
+        guard !p.deferredRetryPending else { return false }
         p.deferredRetryPending = true
         clock.after(wait + 0.05) { [weak self] in
             p.deferredRetryPending = false
@@ -512,6 +514,7 @@ extension MacWindowSystem {
                   !c.animation.running, let q = self.writer(for: c.pid) else { return }
             self.readBack(c, q)
         }
+        return false
     }
 
     func layoutBounds(_ m: Monitor) -> CGRect {
@@ -546,9 +549,8 @@ extension MacWindowSystem {
         guard d > 0.5 || offLayout else { return }
         if c.isfloating { userMoved(c, to: actual, resized: false, dragging: false); return }
         c.mac.placed.frame = actual
-        let now = clock.now
         let target = c.mac.box
-        if !c.isfloating, !SCRATCHPAD_SHOWN(c), MangoServer.frameDistance(actual, target) > 0.5 {
+        if offLayout {
             let larger = actual.width > target.width + 0.5 || actual.height > target.height + 0.5
             let inward = larger && c.mon != nil ? Self.inwardOrigin(target, size: actual.size, in: layoutBounds(c.mon!)) : target.origin
             let atTile = abs(actual.minX - target.minX) <= 1 && abs(actual.minY - target.minY) <= 1
@@ -564,15 +566,9 @@ extension MacWindowSystem {
                     server.updateBorders()
                     return
                 }
-                if settled {
-                    if p.retryCount == 0 {
-                        keepPlaced(c, at: target)
-                        if now - p.lastReassert < 0.01 { return }
-                    }
-                }
-            } else if now - p.lastReassert > 1.0 || actual.width <= target.width + 0.5 && actual.height <= target.height + 0.5 {
-                keepPlaced(c, at: target)
-                if now - p.lastReassert < 0.01 { return }
+                if settled, p.retryCount == 0, keepPlaced(c, at: target) { return }
+            } else if clock.now - p.lastReassert > 1.0 || actual.width <= target.width + 0.5 && actual.height <= target.height + 0.5 {
+                if keepPlaced(c, at: target) { return }
             }
         }
         server.updateBorders()

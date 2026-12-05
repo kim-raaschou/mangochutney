@@ -38,7 +38,7 @@ extension MacWindowSystem {
         pressed = nil
         if let d = userDrag {
             userDrag = nil
-            finishUserDrag(d, at: p)
+            finishUserDrag(d)
         }
     }
 
@@ -141,15 +141,15 @@ extension MacWindowSystem {
         c.mac.nodePosition = c.animation.current.origin
     }
 
-    func finishUserDrag(_ d: UserDrag, at p: CGPoint) {
+    func finishUserDrag(_ d: UserDrag) {
         let c = d.client
         guard server.clientByWindowID(c.windowID) === c else { return }
         readFrame(c) { [weak self] actual in
-            self?.completeUserDrag(d, actual: actual ?? c.frame, at: p)
+            self?.completeUserDrag(d, actual: actual ?? c.frame)
         }
     }
 
-    func completeUserDrag(_ d: UserDrag, actual: CGRect, at p: CGPoint) {
+    func completeUserDrag(_ d: UserDrag, actual: CGRect) {
         let c = d.client
         guard server.clientByWindowID(c.windowID) === c, let m = c.mon else { return }
         if c.dragToTile {

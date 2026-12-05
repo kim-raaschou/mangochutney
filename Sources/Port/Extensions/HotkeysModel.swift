@@ -544,7 +544,6 @@ final class HotkeysModel: ObservableObject {
         case "Focus": return "scope"
         case "Move & swap": return "arrow.up.and.down.and.arrow.left.and.right"
         case "Tags": return "number"
-        case "Monitors": return "display.2"
         case "Layout": return "rectangle.split.3x1"
         case "Window": return "macwindow"
         case "Mouse & trackpad": return "computermouse"
@@ -593,15 +592,18 @@ enum HotkeysUsage {
         return (try? JSONDecoder().decode([String: Entry].self, from: data)) ?? [:]
     }
 
+    /// A count fades to half in a week.
+    static func faded(_ e: Entry, at now: Date) -> Double {
+        e.count / (1 + max(0, now.timeIntervalSince(e.last)) / (7 * 86400))
+    }
+
     static func scores(_ entries: [String: Entry], now: Date = Date()) -> [String: Double] {
-        entries.mapValues { e in e.count / (1 + max(0, now.timeIntervalSince(e.last)) / (7 * 86400)) }
+        entries.mapValues { faded($0, at: now) }
     }
 
     static func record(_ id: String, at now: Date = Date(), url: URL = url) {
         var all = read(url)
-        let old = all[id]
-        let faded = old.map { $0.count / (1 + max(0, now.timeIntervalSince($0.last)) / (7 * 86400)) } ?? 0
-        all[id] = Entry(count: faded + 1, last: now)
+        all[id] = Entry(count: (all[id].map { faded($0, at: now) } ?? 0) + 1, last: now)
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         if let data = try? JSONEncoder().encode(all) { try? data.write(to: url, options: .atomic) }
     }

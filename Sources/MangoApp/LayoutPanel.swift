@@ -14,7 +14,6 @@ final class LayoutPanelModel: ObservableObject {
     @Published var layout: LayoutKind = .tile
     @Published var animations = true
     @Published var screenWidth: CGFloat = 1728
-    @Published var gapSpecial = false
     @Published var gapLinkInner = true
     @Published var gapLinkOuter = true
     @Published var config = Config()
@@ -82,16 +81,14 @@ final class LayoutPanelModel: ObservableObject {
         refresh()
     }
 
-    func setOption(_ key: String, _ value: String) { option(key, value) }
-
     func setGap(_ key: String, _ px: Int) {
-        option(key, String(max(0, px)))
+        setOption(key, String(max(0, px)))
     }
 
     var accent: Color { PortAccent.color(config) }
     private var menuURL: URL? { server.flatMap { MenuSave.url($0.config, configURL: $0.configURL) } }
 
-    private func option(_ key: String, _ value: String) {
+    func setOption(_ key: String, _ value: String) {
         server?.dispatch(Dispatch(name: "setoption", args: [key, value]))
         if let url = menuURL { MenuSave.set(key, value, in: url) }
         refresh()
@@ -105,12 +102,12 @@ final class LayoutPanelModel: ObservableObject {
 
     func setAnimations(_ on: Bool) {
         guard on != server?.config.animations else { return }
-        option("animations", on ? "1" : "0")
+        setOption("animations", on ? "1" : "0")
     }
     func setBorder(_ v: Double) {
         let px = Int(v.rounded())
         guard px != server?.config.borderpx else { return }
-        option("border_px", String(px))
+        setOption("border_px", String(px))
     }
     func setMfact(_ v: Double) {
         guard abs(v - Double(server?.selectedMonitor.map { $0.pertag.mfacts[getMonCurtag($0)] } ?? 0)) > 0.001 else { return }
@@ -434,20 +431,14 @@ struct LayoutOption: Identifiable {
 
 struct GapEditor: View {
     @ObservedObject var model: LayoutPanelModel
-    private var special: Bool { model.gapSpecial }
-
-    private var prefix: String { special ? "special_gap" : "gap" }
+    private let prefix = "gap"
     private func value(_ kind: String) -> Int {
         let c = model.config
-        switch (special, kind) {
-        case (false, "inner_horizontal"): return c.gappih
-        case (false, "inner_vertical"): return c.gappiv
-        case (false, "outer_horizontal"): return c.gappoh
-        case (false, "outer_vertical"): return c.gappov
-        case (true, "inner_horizontal"): return c.specialGappih
-        case (true, "inner_vertical"): return c.specialGappiv
-        case (true, "outer_horizontal"): return c.specialGappoh
-        default: return c.specialGappov
+        switch kind {
+        case "inner_horizontal": return c.gappih
+        case "inner_vertical": return c.gappiv
+        case "outer_horizontal": return c.gappoh
+        default: return c.gappov
         }
     }
     private var allRound: String? {
@@ -510,7 +501,7 @@ struct GapEditor: View {
                 gapSlider("\(which)_\(d)", symbol: nil)
             } else {
             HStack(spacing: 4) {
-                Text((model.gapSpecial ? "special_gap_" : "gap_") + which).font(.system(size: 10, design: .monospaced))
+                Text("\(prefix)_\(which)").font(.system(size: 10, design: .monospaced))
                 Button { linked.wrappedValue.toggle() } label: {
                     Image(systemName: linked.wrappedValue ? "link" : "link.badge.plus")
                         .font(.system(size: 9))

@@ -135,8 +135,7 @@ public final class AppWorker: @unchecked Sendable {
         startedAt = CACurrentMediaTime()
         thread.startAndWait()
         thread.perform { [self] in
-            let refcon = Unmanaged.passUnretained(self).toOpaque()
-            observer = AXObserverBox(pid: pid, callback: workerAXCallback, refcon: refcon, runLoop: thread.runLoop)
+            observer = AXObserverBox(pid: pid, callback: workerAXCallback, runLoop: thread.runLoop)
             runRefresh(recheck: false)
         }
     }
@@ -147,7 +146,7 @@ public final class AppWorker: @unchecked Sendable {
         guard !appSubscribed else { return }
         let refcon = Unmanaged.passUnretained(self).toOpaque()
         if observer == nil {
-            observer = AXObserverBox(pid: pid, callback: workerAXCallback, refcon: refcon, runLoop: thread.runLoop)
+            observer = AXObserverBox(pid: pid, callback: workerAXCallback, runLoop: thread.runLoop)
         }
         guard let obs = observer else { return }
         var all = true
@@ -531,8 +530,6 @@ public final class AppWatcher {
     }
 
     public func writeQueue(for pid: pid_t) -> AXWriteQueue? { apps[pid]?.writeQueue }
-    public func worker(for pid: pid_t) -> AppWorker? { apps[pid] }
-    public func element(for id: CGWindowID) -> AXUIElement? { owners[id]?.element }
 
     private func register(_ nsApp: NSRunningApplication, initial: Bool) {
         let pid = nsApp.processIdentifier

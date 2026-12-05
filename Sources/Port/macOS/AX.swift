@@ -23,7 +23,6 @@ public enum AX {
         AXUIElementSetMessagingTimeout(el, messagingTimeout)
         return el
     }
-
 }
 
 public extension AXUIElement {
@@ -51,11 +50,6 @@ public extension AXUIElement {
         AXUIElementSetAttributeValue(self, name as CFString, value)
     }
 
-    var pid: pid_t? {
-        var p: pid_t = 0
-        return AXUIElementGetPid(self, &p) == .success ? p : nil
-    }
-
     var windowID: CGWindowID? {
         var id: CGWindowID = 0
         let err = _AXUIElementGetWindow(self, &id)
@@ -65,11 +59,9 @@ public extension AXUIElement {
     var role: String? { attribute(kAXRoleAttribute) }
     var subrole: String? { attribute(kAXSubroleAttribute) }
     var title: String { attribute(kAXTitleAttribute) ?? "" }
-    var identifier: String? { attribute(kAXIdentifierAttribute) }
 
     var isminimized: Bool { (attribute(kAXMinimizedAttribute) as Bool?) ?? false }
     var isfullscreen: Bool { (attribute("AXFullScreen") as Bool?) ?? false }
-    var isMain: Bool { (attribute(kAXMainAttribute) as Bool?) ?? false }
     var isFocused: Bool { (attribute(kAXFocusedAttribute) as Bool?) ?? false }
 
     var windows: [AXUIElement] {
@@ -79,7 +71,6 @@ public extension AXUIElement {
 
     var closeButton: AXUIElement? { attribute(kAXCloseButtonAttribute) }
     var fullscreenButton: AXUIElement? { attribute(kAXFullScreenButtonAttribute) }
-    var isEnabled: Bool { (attribute(kAXEnabledAttribute) as Bool?) ?? true }
 
     var position: CGPoint? {
         guard let v = rawAttribute(kAXPositionAttribute) else { return nil }
@@ -137,7 +128,7 @@ public final class AXObserverBox {
 
     private let runLoop: CFRunLoop
 
-    public init?(pid: pid_t, callback: @escaping AXObserverCallbackWithInfo, refcon: UnsafeMutableRawPointer?,
+    public init?(pid: pid_t, callback: @escaping AXObserverCallbackWithInfo,
                  runLoop: CFRunLoop = CFRunLoopGetMain()) {
         var obs: AXObserver?
         guard AXObserverCreateWithInfoCallback(pid, callback, &obs) == .success, let o = obs else { return nil }
@@ -145,7 +136,6 @@ public final class AXObserverBox {
         self.pid = pid
         self.runLoop = runLoop
         CFRunLoopAddSource(runLoop, AXObserverGetRunLoopSource(o), .commonModes)
-        _ = refcon
     }
 
     @discardableResult
